@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "id": "level-04-langer-bus",
+  "name": "Endstation Buckelstraße",
+  "hint": "Schwung hilft über die Kuppen, aber nicht unter der Brücke.",
+  "vehicle": "bus",
+  "theme": "stadt",
+  "start": [2, 1.1],
+  "goal": [186, -1],
+  "killY": -9,
+  "ground": [
+    {
+      "surface": "asphalt",
+      "points": [
+        [-16, 5, "ecke"], [-11, 5, "ecke"], [-10, 0, "ecke"], [20, 0],
+        [24.5, 1.1], [29, 0], [42, 0], [46, 1.4], [50, 0], [66, 0, "ecke"]
+      ]
+    },
+    { "surface": "beton", "points": [[68, 0, "ecke"], [70.7, 0, "ecke"]] },
+    { "surface": "beton", "points": [[72.7, 0, "ecke"], [75.4, 0, "ecke"]] },
+    { "surface": "beton", "points": [[77.4, 0, "ecke"], [80.1, 0, "ecke"]] },
+    {
+      "surface": "asphalt",
+      "points": [
+        [82.1, 0, "ecke"], [96, 0], [105, 3.6], [108, 5, "ecke"], [113.6, 1.1], [118, 0], [132, 0, "ecke"]
+      ]
+    },
+    {
+      "surface": "asphalt",
+      "points": [[151, -1, "ecke"], [166, -1], [170, 0.4], [174, -1], [198, -1, "ecke"], [199, 4, "ecke"], [208, 4, "ecke"]]
+    }
+  ],
+  "objects": [
+    { "type": "durchfahrt", "x": 54, "y": 4, "ground": 0 },
+    { "type": "durchfahrt", "x": 178, "y": 3, "ground": -1 },
+    { "type": "wippe", "x": 141.5, "y": 0.2, "length": 18, "maxAngle": 9, "startAngle": 9 },
+    { "type": "block", "x": 141.5, "y": -5.5, "w": 0.8, "h": 11 }
+  ],
+  "checkpoints": [],
+  "stars": []
+}

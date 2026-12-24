@@ -5,7 +5,7 @@ import { buildModel, paint } from './kloetzchen';
 
 /** Plattgedrücktes Auto: Lack, eingedrückte Scheiben, Stoßstangen und krumme Räder. */
 export function scrapGeometry({ w, h, look }: Part): BufferGeometry {
-  const color = look!;
+  const [color, hanging] = look!.split(' ');
   const d = 3;
   const boxes: ModelBox[] = [
     [0, -h * 0.12, 0, w, h * 0.5, d, color],
@@ -25,6 +25,13 @@ export function scrapGeometry({ w, h, look }: Part): BufferGeometry {
     );
   }
   for (const side of [-1, 1]) boxes.push([side * (w / 2 - 0.05), -h * 0.2, 0, 0.12, h * 0.16, d * 0.9, '#d5dce4']);
+  if (hanging) {
+    boxes.push(
+      [0, h / 2 + 0.16, 0, 1.7, 0.34, 1.7, '#4c5563'],
+      [0, h / 2 + 0.4, 0, 0.9, 0.24, 0.9, '#e8413b'],
+      [0, h / 2 + 10, 0, 0.14, 19, 0.14, '#39404d'],
+    );
+  }
   return buildModel(boxes);
 }
 

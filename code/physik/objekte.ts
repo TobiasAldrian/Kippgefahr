@@ -3,9 +3,10 @@ import { smoothGround } from './bodenform';
 import { buildCargo } from './objekt-ladung';
 import { buildLift } from './objekt-aufzug';
 import { buildBreakingBridge } from './objekt-bruchbruecke';
+import { buildGate } from './objekt-durchfahrt';
 import { buildMotorSeesaw } from './objekt-motorwippe';
 import { buildScrap, buildTire } from './objekt-schrott';
-import { buildGate } from './objekt-tor';
+import { buildGongGate } from './objekt-tor';
 import type { GroundPiece, LevelData, LevelObject, SurfaceType, Vec } from './typen';
 
 export const GROUND_DEPTH = 14;
@@ -118,6 +119,8 @@ function buildObject(world: World, o: LevelObject, level: LevelData): Part[] {
       return buildBridge(world, o);
     case 'schrott':
       return [buildScrap(world, o)];
+    case 'durchfahrt':
+      return [buildGate(world, o)];
     case 'reifen':
       return [buildTire(world, o)];
     case 'motorwippe':
@@ -129,7 +132,7 @@ function buildObject(world: World, o: LevelObject, level: LevelData): Part[] {
     case 'aufzug':
       return [buildLift(world, o)];
     case 'tor':
-      return buildGate(world, o);
+      return buildGongGate(world, o);
     case 'wechsel':
       return [{ body: world.createBody({ position: new Vec2(o.x, o.y) }), kind: 'wechsel', w: 5, h: 4, look: o.vehicle }];
   }

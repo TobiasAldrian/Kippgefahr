@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "id": "level-05-wippen-canyon",
+  "name": "Wippen-Canyon",
+  "hint": "Gib Gas, wenn die Wippe vor dir gerade nach oben schwingt.",
+  "vehicle": "buggy",
+  "theme": "wueste",
+  "start": [4, 1],
+  "goal": [172, 2],
+  "killY": -9,
+  "ground": [
+    { "surface": "sand", "points": [[-12, 5, "ecke"], [-7, 5, "ecke"], [-6, 0, "ecke"], [14, 0], [22, 1.2], [26, 2.6, "ecke"]] },
+    { "surface": "sand", "points": [[33, 1.8, "ecke"], [42, 0], [48, 1], [54, 0], [72, 0, "ecke"]] },
+    { "surface": "sand", "points": [[88.5, 0.5, "ecke"], [96, 0], [112, 0, "ecke"]] },
+    { "surface": "sand", "points": [[141, 1, "ecke"], [147, 0.6], [152, 1.2], [156, 2.8, "ecke"]] },
+    { "surface": "sand", "points": [[164, 2.4, "ecke"], [168, 2], [184, 2, "ecke"], [185, 7, "ecke"], [194, 7, "ecke"]] }
+  ],
+  "objects": [
+    { "type": "motorwippe", "x": 79, "y": 0, "length": 11, "maxAngle": 16, "period": 5 },
+    { "type": "motorwippe", "x": 119, "y": 0, "length": 11, "maxAngle": 16, "period": 5 },
+    { "type": "motorwippe", "x": 132.5, "y": 0.5, "length": 11, "maxAngle": 16, "period": 5, "phase": 0.5 },
+    { "type": "block", "x": 79, "y": -6.05, "w": 0.7, "h": 11 },
+    { "type": "block", "x": 119, "y": -6.05, "w": 0.7, "h": 11 },
+    { "type": "block", "x": 132.5, "y": -5.55, "w": 0.7, "h": 11 }
+  ],
+  "checkpoints": [],
+  "stars": []
+}

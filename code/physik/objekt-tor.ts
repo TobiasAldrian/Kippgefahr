@@ -9,7 +9,7 @@ export const GONG_ROPE = 1.1;
 const OPEN_SECONDS = 1.1;
 
 /** Gittertor, das im Boden versinkt, sobald die Abrissbirne den Gong trifft. */
-export function buildGate(world: World, o: Extract<LevelObject, { type: 'tor' }>): Part[] {
+export function buildGongGate(world: World, o: Extract<LevelObject, { type: 'tor' }>): Part[] {
   const gate = world.createBody({ type: 'kinematic', position: new Vec2(o.x, o.y) });
   gate.createFixture({ shape: new Box(o.w / 2, o.h / 2), friction: 0.3 });
 

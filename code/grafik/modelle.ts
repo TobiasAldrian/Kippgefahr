@@ -5,10 +5,11 @@ import { buildModel, paint } from './kloetzchen';
 import { liftGeometry } from './modell-aufzug';
 import { breakingPlateGeometry } from './modell-bruchbruecke';
 import { cargoGeometry } from './modell-ladung';
+import { gateGeometry } from './modell-durchfahrt';
 import { overhangGeometry } from './modell-ueberhang';
 import { motorSeesawGeometry } from './modell-motorwippe';
 import { scrapGeometry, tireGeometry } from './modell-schrott';
-import { gateGeometry } from './modell-tor';
+import { gongGateGeometry } from './modell-tor';
 import { garageGeometry } from './modell-wechsel';
 
 export function wheelGeometry(wheel: VehicleData['wheels'][number]): BufferGeometry {
@@ -57,6 +58,8 @@ export function partGeometry(part: Part): BufferGeometry {
       return buildModel([[0, 0, 0, w, h, 3, '#aeb9c6']]);
     case 'schrott':
       return scrapGeometry(part);
+    case 'durchfahrt':
+      return gateGeometry(part);
     case 'reifen':
       return tireGeometry(part);
     case 'motorwippe':
@@ -68,7 +71,7 @@ export function partGeometry(part: Part): BufferGeometry {
     case 'aufzug':
       return liftGeometry(part);
     case 'tor':
-      return gateGeometry(part);
+      return gongGateGeometry(part);
     case 'wechsel':
       return garageGeometry();
   }

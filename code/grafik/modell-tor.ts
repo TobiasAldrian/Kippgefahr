@@ -4,7 +4,7 @@ import type { Part } from '../physik/objekte';
 import type { ModelBox } from '../physik/typen';
 import { buildModel, paint } from './kloetzchen';
 
-export function gateGeometry(part: Part): BufferGeometry {
+export function gongGateGeometry(part: Part): BufferGeometry {
   if (part.look === 'gong') return gong(part.w / 2);
   if (part.look === 'galgen') return gallows(part);
   return portcullis(part);

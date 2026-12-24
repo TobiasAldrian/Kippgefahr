@@ -42,8 +42,20 @@ export type LevelObject =
   | { type: 'wippe'; x: number; y: number; length: number; maxAngle: number; startAngle?: number }
   /** Hängebrücke aus einzelnen Brettern. */
   | { type: 'bruecke'; from: Vec; to: Vec; planks: number }
-  /** Zusammengepresstes Autowrack. Fest, oder mit "mass" lose. "color" ist die Lackfarbe. */
-  | { type: 'schrott'; x: number; y: number; w: number; h: number; angle?: number; mass?: number; color?: string }
+  /** Zusammengepresstes Autowrack. Fest, mit "mass" lose, mit "hanging" am Kranmagneten. "color" ist die Lackfarbe. */
+  | {
+      type: 'schrott';
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+      angle?: number;
+      mass?: number;
+      color?: string;
+      hanging?: boolean;
+    }
+  /** Niedriges Tor: y ist die Unterkante des Balkens, ground die Höhe der Straße darunter. */
+  | { type: 'durchfahrt'; x: number; y: number; ground: number }
   /** Loser Altreifen, der wegrollen kann. */
   | { type: 'reifen'; x: number; y: number; radius: number; mass?: number }
   /** Wippe mit Motor: schwingt gleichmäßig, period ist die Dauer einer ganzen Schwingung in s, phase 0 bis 1 der Beginn. */
