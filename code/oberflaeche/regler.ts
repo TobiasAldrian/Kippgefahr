@@ -1,4 +1,5 @@
-import type { DriveValues } from '../physik/typen';
+import type { DriveValues, VehicleData } from '../physik/typen';
+import type { TextStore } from '../spielstand/speicher';
 
 interface Knob {
   key: keyof DriveValues;
@@ -25,26 +26,47 @@ const KNOBS: Knob[] = [
 
 const STORAGE_KEY = 'kippgefahr-fahrwerte';
 
-/** Regler für das Fahrgefühl. Knöpfe statt Schieber, damit es auch im gedrehten Spiel sicher klappt. */
+type Stored = Record<string, Partial<DriveValues>>;
+
+/** Regler für das Fahrgefühl, getrennt für jedes Fahrzeug. Knöpfe statt Schieber, damit es auch im gedrehten Spiel sicher klappt. */
 export class TuningPanel {
-  private values: DriveValues;
+  private stored: Stored = {};
 
   constructor(
     private readonly root: HTMLElement,
-    private readonly defaults: DriveValues,
-    private readonly onChange: (values: DriveValues | null) => void,
+    private vehicle: VehicleData,
+    private readonly store: TextStore,
+    private readonly onChange: () => void,
   ) {
-    this.values = { ...defaults, ...loadStored() };
     this.build();
-    this.apply();
+    this.show(vehicle);
+  }
+
+  /** Einmal beim Start aufrufen. */
+  async load(): Promise<void> {
+    this.stored = parseStored((await this.store.read(STORAGE_KEY))[0] ?? '{}');
+    this.refresh();
+  }
+
+  /** Zeigt die Regler für ein anderes Fahrzeug. */
+  show(vehicle: VehicleData): void {
+    this.vehicle = vehicle;
+    this.root.querySelector('h2')!.textContent = `Fahrgefühl: ${vehicle.name}`;
+    this.refresh();
+  }
+
+  /** Fahrwerte für ein Fahrzeug. Ohne Änderung ist das genau vehicle.drive. */
+  driveFor(vehicle: VehicleData): DriveValues {
+    const own = this.stored[vehicle.id];
+    return own ? { ...vehicle.drive, ...own } : vehicle.drive;
+  }
+
+  get changed(): boolean {
+    return this.vehicle.id in this.stored;
   }
 
   toggle(open = this.root.hidden): void {
     this.root.hidden = !open;
-  }
-
-  private get changed(): boolean {
-    return KNOBS.some(({ key }) => this.values[key] !== this.defaults[key]);
   }
 
   private build(): void {
@@ -58,7 +80,7 @@ export class TuningPanel {
       </div>`,
     ).join('');
     this.root.innerHTML = `
-      <header><h2>Fahrgefühl</h2><button type="button" id="regler-zu" aria-label="Regler schließen">✕</button></header>
+      <header><h2></h2><button type="button" id="regler-zu" aria-label="Regler schließen">✕</button></header>
       <div class="regler-liste">${rows}</div>
       <footer>
         <button type="button" id="regler-standard">Zurücksetzen</button>
@@ -72,40 +94,53 @@ export class TuningPanel {
     const dir = Number(target.dataset.dir);
     if (dir) {
       const knob = KNOBS.find((k) => k.key === target.parentElement!.dataset.key)!;
-      const next = this.values[knob.key] + dir * knob.step;
-      this.values[knob.key] = Math.round(Math.max(knob.min, Math.min(knob.max, next)) * 100) / 100;
-      this.apply();
+      const now = this.driveFor(this.vehicle)[knob.key];
+      // Fahrzeuge dürfen Werte außerhalb des Reglerbereichs haben, der Regler springt dann nicht zurück.
+      const min = Math.min(knob.min, now);
+      const max = Math.max(knob.max, now);
+      this.change(knob.key, Math.round(Math.max(min, Math.min(max, now + dir * knob.step)) * 100) / 100);
     } else if (target.id === 'regler-zu') {
       this.toggle(false);
     } else if (target.id === 'regler-standard') {
-      this.values = { ...this.defaults };
-      this.apply();
+      delete this.stored[this.vehicle.id];
+      this.save();
     } else if (target.id === 'regler-kopieren') {
       void this.copy(target);
     }
   }
 
-  private apply(): void {
+  /** Gespeichert wird nur, was vom Fahrzeug abweicht. */
+  private change(key: keyof DriveValues, value: number): void {
+    const own = { ...this.stored[this.vehicle.id], [key]: value };
+    if (value === this.vehicle.drive[key]) delete own[key];
+    if (Object.keys(own).length) this.stored[this.vehicle.id] = own;
+    else delete this.stored[this.vehicle.id];
+    this.save();
+  }
+
+  private save(): void {
+    void this.store.write(STORAGE_KEY, JSON.stringify(this.stored));
+    this.refresh();
+    this.onChange();
+  }
+
+  private refresh(): void {
+    const values = this.driveFor(this.vehicle);
     for (const { key } of KNOBS) {
       const row = this.root.querySelector<HTMLElement>(`[data-key="${key}"]`)!;
-      row.querySelector('output')!.textContent = this.values[key].toLocaleString('de-DE');
-      row.classList.toggle('geaendert', this.values[key] !== this.defaults[key]);
+      row.querySelector('output')!.textContent = values[key].toLocaleString('de-DE');
+      row.classList.toggle('geaendert', values[key] !== this.vehicle.drive[key]);
     }
-    try {
-      if (this.changed) localStorage.setItem(STORAGE_KEY, JSON.stringify(this.values));
-      else localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // Ohne Speicher gelten die Werte nur bis zum Schließen.
-    }
-    this.onChange(this.changed ? { ...this.values } : null);
   }
 
   private async copy(button: HTMLElement): Promise<void> {
-    const text = KNOBS.map(({ key, label }) => {
-      const value = this.values[key].toLocaleString('de-DE');
-      const before = this.defaults[key].toLocaleString('de-DE');
-      return this.values[key] === this.defaults[key] ? `${label}: ${value}` : `${label}: ${value} (vorher ${before})`;
-    }).join('\n');
+    const { name, drive } = this.vehicle;
+    const values = this.driveFor(this.vehicle);
+    const lines = KNOBS.map(({ key, label }) => {
+      const value = values[key].toLocaleString('de-DE');
+      return values[key] === drive[key] ? `${label}: ${value}` : `${label}: ${value} (vorher ${drive[key].toLocaleString('de-DE')})`;
+    });
+    const text = [`Fahrzeug: ${name}`, ...lines].join('\n');
     let ok = false;
     try {
       await navigator.clipboard.writeText(text);
@@ -123,14 +158,24 @@ export class TuningPanel {
   }
 }
 
-function loadStored(): Partial<DriveValues> {
+function parseStored(text: string): Stored {
   try {
-    const stored: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
-    if (typeof stored !== 'object' || stored === null) return {};
-    return Object.fromEntries(
-      Object.entries(stored).filter(([key, value]) => KNOBS.some((k) => k.key === key) && Number.isFinite(value)),
-    );
+    const data: unknown = JSON.parse(text);
+    if (!isRecord(data)) return {};
+    // In Phase 1 gab es nur den Kleinwagen, seine Werte lagen ohne Fahrzeugnamen im Speicher.
+    const byVehicle = KNOBS.some(({ key }) => key in data) ? { kleinwagen: data } : data;
+    const result: Stored = {};
+    for (const [id, values] of Object.entries(byVehicle)) {
+      if (!isRecord(values)) continue;
+      const valid = Object.entries(values).filter(([key, value]) => KNOBS.some((k) => k.key === key) && Number.isFinite(value));
+      if (valid.length) result[id] = Object.fromEntries(valid);
+    }
+    return result;
   } catch {
     return {};
   }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
 }

@@ -51,3 +51,17 @@ function sampleSpan(p: Vec[]): Vec[] {
   }
   return out;
 }
+
+/** Höhe einer Bodenlinie an der Stelle x. */
+export function heightOnLine(line: Vec[], x: number): number {
+  let lo = 0;
+  let hi = line.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (line[mid][0] <= x) lo = mid;
+    else hi = mid;
+  }
+  const [x0, y0] = line[lo];
+  const [x1, y1] = line[hi];
+  return x1 === x0 ? y1 : y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
+}

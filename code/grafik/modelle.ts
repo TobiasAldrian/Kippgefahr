@@ -2,6 +2,15 @@ import { CylinderGeometry, type BufferGeometry } from 'three';
 import type { Part } from '../physik/objekte';
 import type { ModelBox, VehicleData } from '../physik/typen';
 import { buildModel, paint } from './kloetzchen';
+import { liftGeometry } from './modell-aufzug';
+import { breakingPlateGeometry } from './modell-bruchbruecke';
+import { cargoGeometry } from './modell-ladung';
+import { gateGeometry } from './modell-durchfahrt';
+import { overhangGeometry } from './modell-ueberhang';
+import { motorSeesawGeometry } from './modell-motorwippe';
+import { scrapGeometry, tireGeometry } from './modell-schrott';
+import { gongGateGeometry } from './modell-tor';
+import { garageGeometry } from './modell-wechsel';
 
 export function wheelGeometry(wheel: VehicleData['wheels'][number]): BufferGeometry {
   const { radius: r, width: w } = wheel;
@@ -45,6 +54,25 @@ export function partGeometry(part: Part): BufferGeometry {
         [0, h * 0.6, -1.38, w, 0.1, 0.12, '#7a4a22'],
       ]);
     case 'block':
+      if (part.look) return overhangGeometry(part);
       return buildModel([[0, 0, 0, w, h, 3, '#aeb9c6']]);
+    case 'schrott':
+      return scrapGeometry(part);
+    case 'durchfahrt':
+      return gateGeometry(part);
+    case 'reifen':
+      return tireGeometry(part);
+    case 'motorwippe':
+      return motorSeesawGeometry(part);
+    case 'ladung':
+      return cargoGeometry(part);
+    case 'bruchbruecke':
+      return breakingPlateGeometry(part);
+    case 'aufzug':
+      return liftGeometry(part);
+    case 'tor':
+      return gongGateGeometry(part);
+    case 'wechsel':
+      return garageGeometry();
   }
 }

@@ -20,7 +20,8 @@ Mit Tobi Deutsch sprechen, kurz halten. Code-Kommentare, Dateinamen und Commits 
 - Jedes Level braucht eine Aufzeichnung in `tests/aufzeichnungen`. Nach Änderungen an Levels, Fahrwerten oder Physik: `npm run aufzeichnen`, dann `npm test`.
 - Der Build ist eine einzige HTML-Datei ohne externe Zugriffe, mit klassischem Skript statt Modul.
 - Auf Touch-Geräten ist das Spiel immer im Querformat, hochkant dreht `buehne.ts` die ganze Bühne. Bildschirmpositionen deshalb über `Stage.toStageX` umrechnen und keine Schieberegler verwenden.
-- iPhones erlauben Webseiten kein Vollbild, der Knopf erscheint nur, wo es geht.
+- Dauerhaft speichern nur über `code/spielstand/speicher.ts`, nie direkt in localStorage: Bei lokal geöffneter Datei liest Chromium es manchmal leer.
+- iPhones erlauben Webseiten kein Vollbild, der Knopf im Menü erklärt dort das Einklappen der Browserleisten. Dafür ist die Seite höher als der Bildschirm (`.wischen` in `stil.css`), die Bühne steht fest.
 
 ## Ablauf
 
