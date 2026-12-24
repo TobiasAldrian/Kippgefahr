@@ -1,6 +1,7 @@
 import { Box, Chain, RevoluteJoint, Vec2, type Body, type World } from './planck';
 import { smoothGround } from './bodenform';
 import { buildCargo } from './objekt-ladung';
+import { buildGate } from './objekt-durchfahrt';
 import { buildMotorSeesaw } from './objekt-motorwippe';
 import { buildScrap, buildTire } from './objekt-schrott';
 import type { GroundPiece, LevelData, LevelObject, Vec } from './typen';
@@ -92,6 +93,8 @@ function buildObject(world: World, o: LevelObject, level: LevelData): Part[] {
       return buildBridge(world, o);
     case 'schrott':
       return [buildScrap(world, o)];
+    case 'durchfahrt':
+      return [buildGate(world, o)];
     case 'reifen':
       return [buildTire(world, o)];
     case 'motorwippe':

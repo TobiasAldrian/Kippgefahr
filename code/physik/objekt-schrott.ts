@@ -23,7 +23,7 @@ export function buildScrap(world: World, o: Extract<LevelObject, { type: 'schrot
     friction: 0.9,
     filterCategoryBits: loose ? CATEGORY_LOOSE : undefined,
   });
-  return { body, kind: 'schrott', w: o.w, h: o.h, look: o.color ?? '#5b8fd6' };
+  return { body, kind: 'schrott', w: o.w, h: o.h, look: `${o.color ?? '#5b8fd6'}${o.hanging ? ' hanging' : ''}` };
 }
 
 export function buildTire(world: World, o: Extract<LevelObject, { type: 'reifen' }>): Part {

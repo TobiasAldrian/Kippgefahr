@@ -2,7 +2,7 @@
 
 Ein 2D-Physik-Fahrspiel im bunten Klötzchen-Look für PC, iPhone und iPad. Zwei Eingaben, viele Wege umzukippen.
 
-**Stand:** Phase 1, ein Fahrzeug und zwei Testlevel, um das Fahrgefühl einzustellen.
+**Stand:** Phase 2, Fahrzeuge und Level entstehen. Fertig sind Level 1 bis 5 mit je eigenem Fahrzeug.
 
 ## Steuerung
 

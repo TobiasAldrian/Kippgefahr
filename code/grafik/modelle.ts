@@ -3,6 +3,7 @@ import type { Part } from '../physik/objekte';
 import type { ModelBox, VehicleData } from '../physik/typen';
 import { buildModel, paint } from './kloetzchen';
 import { cargoGeometry } from './modell-ladung';
+import { gateGeometry } from './modell-durchfahrt';
 import { motorSeesawGeometry } from './modell-motorwippe';
 import { scrapGeometry, tireGeometry } from './modell-schrott';
 
@@ -51,6 +52,8 @@ export function partGeometry(part: Part): BufferGeometry {
       return buildModel([[0, 0, 0, w, h, 3, '#aeb9c6']]);
     case 'schrott':
       return scrapGeometry(part);
+    case 'durchfahrt':
+      return gateGeometry(part);
     case 'reifen':
       return tireGeometry(part);
     case 'motorwippe':
