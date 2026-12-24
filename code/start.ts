@@ -1,7 +1,7 @@
 import './oberflaeche/stil.css';
 import { levels, vehicleById } from './daten/katalog';
 import { View } from './grafik/szene';
-import { Stage, canFullscreen, isFullscreen, isTouchDevice, toggleFullscreen } from './oberflaeche/buehne';
+import { Stage, canFullscreen, canSwipeBarsAway, isFullscreen, isTouchDevice, toggleFullscreen } from './oberflaeche/buehne';
 import { Menu } from './oberflaeche/menue';
 import { TuningPanel } from './oberflaeche/regler';
 import { formatTime, formatTimeWithUnit } from './oberflaeche/zeit';
@@ -119,9 +119,25 @@ $('knopf-regler').addEventListener('click', () => panel.toggle());
 $('knopf-menue').addEventListener('click', openMenu);
 $('nochmal').addEventListener('click', () => game.restart());
 $('weiter').addEventListener('click', goOn);
-for (const button of document.querySelectorAll<HTMLElement>('.knopf-vollbild')) {
-  button.hidden = !canFullscreen();
-  button.addEventListener('click', () => void toggleFullscreen());
+
+// Vollbild: Wo es der Browser nicht erlaubt, erklärt der Knopf im Menü, wie die Leisten trotzdem verschwinden.
+document.documentElement.classList.toggle('wischen', canSwipeBarsAway());
+const fullscreenButtons = [$('vollbild-spiel'), $('vollbild-menue')];
+fullscreenButtons[0].hidden = !canFullscreen();
+fullscreenButtons[1].hidden = !canFullscreen() && !canSwipeBarsAway();
+if (canFullscreen()) {
+  for (const button of fullscreenButtons) button.addEventListener('click', () => void toggleFullscreen());
+} else {
+  $('vollbild-menue').addEventListener('click', () => {
+    const direction = stage.rotated ? 'links' : 'oben';
+    menu.say(`Hier gibt es kein Vollbild. Wisch auf den Karten nach ${direction}, bis die Browserleisten einklappen.`);
+  });
+}
+for (const type of ['fullscreenchange', 'webkitfullscreenchange']) {
+  document.addEventListener(type, () => {
+    stageElement.classList.toggle('vollbild', isFullscreen());
+    for (const button of fullscreenButtons) button.setAttribute('aria-label', isFullscreen() ? 'Vollbild beenden' : 'Vollbild');
+  });
 }
 
 // Klicks auf Knöpfe sollen der Leertaste und Eingabetaste nicht im Weg stehen.

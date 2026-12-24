@@ -11,7 +11,7 @@ const ROAD_Y = 80;
 /** Bildpunkte pro Meter. Sehr große Fahrzeuge werden kleiner gezeichnet, damit sie hineinpassen. */
 const VEHICLE_SCALE = 19;
 const VEHICLE_MAX_WIDTH = 128;
-const VEHICLE_MAX_HEIGHT = 56;
+const VEHICLE_MAX_HEIGHT = 50;
 
 let nextId = 0;
 

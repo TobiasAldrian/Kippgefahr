@@ -92,7 +92,8 @@ export class Menu {
     this.say('Spielstand importiert. Pro Level gilt jetzt der bessere Stand.');
   }
 
-  private say(text: string, stay = false): void {
+  /** Kurze Meldung am unteren Rand des Menüs. */
+  say(text: string, stay = false): void {
     clearTimeout(this.noticeTimer);
     this.notice.textContent = text;
     this.notice.hidden = false;

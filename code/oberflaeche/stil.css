@@ -52,6 +52,26 @@ body {
   --links: env(safe-area-inset-top, 0px);
 }
 
+/* Ohne Vollbild: Die Seite lässt sich hinter der festen Bühne scrollen, damit der Browser seine Leisten einklappt. */
+.wischen,
+.wischen body {
+  position: static;
+  overflow: visible;
+  touch-action: pan-x pan-y;
+}
+
+.wischen body {
+  height: calc(100lvh + 200px);
+}
+
+.wischen #buehne {
+  position: fixed;
+}
+
+.wischen #levelwahl {
+  overscroll-behavior: auto;
+}
+
 #bild {
   display: block;
   width: 100%;
@@ -382,11 +402,16 @@ svg {
   margin: 0 auto;
 }
 
-#startbild header .knopf-vollbild {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  padding: 0;
+#vollbild-menue {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--gelb);
+}
+
+.vollbild .vollbild-an,
+#buehne:not(.vollbild) .vollbild-aus {
+  display: none;
 }
 
 h1 {
@@ -598,7 +623,7 @@ h1 span:first-child {
   }
 
   .kartenbild {
-    height: 58px;
+    height: 64px;
   }
 
   .karte strong {

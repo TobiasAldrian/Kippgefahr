@@ -52,6 +52,20 @@ export function canFullscreen(): boolean {
   return Boolean(document.fullscreenEnabled || doc.webkitFullscreenEnabled);
 }
 
+/** Vom Home-Bildschirm gestartet, also schon ohne Browserleisten. */
+export function isInstalled(): boolean {
+  const { standalone } = navigator as Navigator & { standalone?: boolean };
+  return standalone === true || window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+}
+
+/**
+ * Ohne Vollbild, also auf dem iPhone, klappt der Browser seine Leisten nur ein, wenn die Seite gescrollt wird.
+ * Dafür ist sie dort höher als der Bildschirm (Klasse "wischen" in stil.css), die Bühne selbst bleibt stehen.
+ */
+export function canSwipeBarsAway(): boolean {
+  return isTouchDevice() && !canFullscreen() && !isInstalled();
+}
+
 export function isFullscreen(): boolean {
   return Boolean(document.fullscreenElement || (document as LegacyDocument).webkitFullscreenElement);
 }
