@@ -2,7 +2,7 @@
   "format": 1,
   "id": "level-06-manege-frei",
   "name": "Manege frei",
-  "hint": "Tipp das Gas nur an. Lehnst du zu weit nach hinten, fällst du um.",
+  "hint": "Halt das Gleichgewicht: An Hügeln nur kurz Gas geben, sonst kippst du nach hinten.",
   "vehicle": "einrad",
   "theme": "zirkus",
   "start": [2, 1.5],
