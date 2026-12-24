@@ -23,9 +23,11 @@ export interface Pose {
 /** Ein kompletter Durchlauf eines Levels, ohne Grafik und ohne Browser. Gleiche Eingaben ergeben gleiche Fahrt. */
 export class Simulation {
   readonly world: World;
-  readonly vehicle: Vehicle;
+  /** Das aktuelle Fahrzeug. Wechselt in Garagen (Objekt "wechsel"). */
+  vehicle: Vehicle;
   readonly parts: Part[];
   private readonly cargo: Part[];
+  private readonly garages: Part[];
   readonly groundLines: { surface: SurfaceType; line: Vec[] }[];
   status: 'faehrt' | 'geschafft' | 'verloren' = 'faehrt';
   lossReason: LossReason | null = null;
@@ -42,11 +44,14 @@ export class Simulation {
     readonly level: LevelData,
     vehicleData: VehicleData,
     drive: DriveValues = vehicleData.drive,
+    /** Sucht ein Fahrzeug nach seiner id. Nur für Level mit Fahrzeugwechsel nötig. */
+    private readonly findVehicle?: (id: string) => VehicleData,
   ) {
     this.world = new World({ gravity: new Vec2(0, -drive.gravity), allowSleep: true });
     this.groundLines = level.ground.map((g) => ({ surface: g.surface, line: buildGround(this.world, g) }));
     this.parts = buildObjects(this.world, level);
     this.cargo = this.parts.filter((p) => p.kind === 'ladung');
+    this.garages = this.parts.filter((p) => p.kind === 'wechsel');
     this.vehicle = new Vehicle(this.world, vehicleData, drive, level.start[0], level.start[1]);
     this.world.on('post-solve', (contact, impulse) => {
       const chassis = this.vehicle.chassis;
@@ -78,7 +83,10 @@ export class Simulation {
     this.impact = 0;
     this.world.step(DT, 8, 4);
     this.steps++;
-    if (running) this.checkEnd();
+    if (running) {
+      this.checkEnd();
+      this.checkGarage();
+    }
   }
 
   /** Lage zwischen zwei Physikschritten, für flüssige Bewegung auf jedem Bildschirm. */
@@ -107,6 +115,28 @@ export class Simulation {
     }
   }
 
+  /** Tauscht das Fahrzeug, sobald seine Mitte durch die nächste Garage fährt. Es rollt mit dem alten Tempo weiter. */
+  private checkGarage(): void {
+    const garage = this.garages[0];
+    if (!garage || this.status !== 'faehrt') return;
+    const gate = garage.body.getPosition();
+    const old = this.vehicle;
+    const p = old.chassis.getPosition();
+    if (p.x < gate.x || p.y < gate.y || p.y > gate.y + garage.h) return;
+    this.garages.shift();
+    if (!this.findVehicle) throw new Error('Level mit Fahrzeugwechsel brauchen eine Fahrzeugsuche');
+    const data = this.findVehicle(garage.look!);
+    const speed = Math.max(0, Math.min(data.drive.topSpeed, old.chassis.getLinearVelocity().x));
+    for (const body of old.bodies) this.previous.delete(body);
+    old.destroy();
+    this.world.setGravity(new Vec2(0, -data.drive.gravity));
+    const clearance = Math.max(...data.wheels.map((w) => w.radius - w.y)) + 0.02;
+    this.vehicle = new Vehicle(this.world, data, data.drive, p.x, gate.y + clearance);
+    this.vehicle.setSpeed(speed);
+    this.upsideDownTime = 0;
+    this.stuckTime = 0;
+  }
+
   private checkEnd(): void {
     const v = this.vehicle;
     const p = v.chassis.getPosition();
@@ -116,12 +146,17 @@ export class Simulation {
     if (this.impact > v.data.crashSpeed) return this.finish('verloren', 'zerstoert');
     if (this.cargo.some((c) => cargoLost(c, v.chassis))) return this.finish('verloren', 'ladung-verloren');
 
-    this.upsideDownTime = v.chassisTouching && v.uprightness < -0.2 ? this.upsideDownTime + DT : 0;
+    this.upsideDownTime = v.chassisTouching && v.uprightness < this.tippedLimit ? this.upsideDownTime + DT : 0;
     if (this.upsideDownTime > UPSIDE_DOWN_LIMIT) return this.finish('verloren', 'umgekippt');
 
     const helpless = v.chassisTouching && v.airborne && v.chassis.getLinearVelocity().length() < 0.4;
     this.stuckTime = helpless ? this.stuckTime + DT : 0;
     if (this.stuckTime > STUCK_LIMIT) this.finish('verloren', 'festgefahren');
+  }
+
+  private get tippedLimit(): number {
+    const { tippedAngle } = this.vehicle.data;
+    return tippedAngle === undefined ? -0.2 : Math.cos((tippedAngle * Math.PI) / 180);
   }
 
   private finish(status: 'geschafft' | 'verloren', reason: LossReason | null = null): void {

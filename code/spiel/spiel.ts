@@ -61,7 +61,7 @@ export class Game {
 
   private createSimulation(): Simulation {
     const data = vehicleById(this.level.vehicle);
-    return new Simulation(this.level, data, this.drive ?? data.drive);
+    return new Simulation(this.level, data, this.drive ?? data.drive, vehicleById);
   }
 
   private begin(): void {

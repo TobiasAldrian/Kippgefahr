@@ -6,7 +6,8 @@ import { Simulation } from '../code/physik/simulation';
 const recordings = import.meta.glob<Recording>('./aufzeichnungen/*.json', { eager: true, import: 'default' });
 
 function replay(level: (typeof levels)[number], recording: Recording): Simulation {
-  const sim = new Simulation(level, vehicleById(level.vehicle));
+  const vehicle = vehicleById(level.vehicle);
+  const sim = new Simulation(level, vehicle, vehicle.drive, vehicleById);
   const limit = recording.time * 120 + 1200;
   while (sim.status === 'faehrt' && sim.steps < limit) sim.step(inputAt(recording, sim.steps));
   return sim;

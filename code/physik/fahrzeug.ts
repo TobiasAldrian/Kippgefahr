@@ -1,4 +1,5 @@
 import { Circle, Polygon, Vec2, WheelJoint, type Body, type World } from './planck';
+import { balanceAcceleration, buildWreckingBall } from './fahrzeug-zubehoer';
 import { CATEGORY_LOOSE } from './objekte';
 import type { DriveValues, VehicleData } from './typen';
 
@@ -27,6 +28,10 @@ export class Vehicle {
   drive: DriveValues;
   /** Berührt der Aufbau (nicht die Räder) gerade etwas? */
   chassisTouching = false;
+  /** Abrissbirne, nur beim Kran-Auto. */
+  readonly ball: Body | null;
+  /** Zündet gerade die Rakete? */
+  boosting = false;
 
   constructor(
     private readonly world: World,
@@ -85,7 +90,8 @@ export class Vehicle {
         grounded: false,
       };
     });
-    this.totalMass = data.mass + data.wheels.reduce((sum, w) => sum + w.mass, 0);
+    this.ball = data.crane ? buildWreckingBall(world, data.crane, this.chassis) : null;
+    this.totalMass = data.mass + data.wheels.reduce((sum, w) => sum + w.mass, 0) + (data.crane?.mass ?? 0);
   }
 
   get airborne(): boolean {
@@ -104,6 +110,17 @@ export class Vehicle {
     return Math.cos(this.chassis.getAngle());
   }
 
+  /** Alle Körper des Fahrzeugs. */
+  get bodies(): Body[] {
+    return [this.chassis, ...this.wheels.map((w) => w.body), ...(this.ball ? [this.ball] : [])];
+  }
+
+  /** Setzt das ganze Fahrzeug waagerecht in Fahrt, mit passend rollenden Rädern. */
+  setSpeed(speed: number): void {
+    for (const body of this.bodies) body.setLinearVelocity(new Vec2(speed, 0));
+    for (const w of this.wheels) w.body.setAngularVelocity(-speed / w.radius);
+  }
+
   /** Vor jedem Physikschritt aufrufen. */
   update(input: Input, dt: number): void {
     this.readContacts();
@@ -112,6 +129,8 @@ export class Vehicle {
     this.updateMotor(direction, input.gas && input.back);
     this.updateSuspension();
     this.updateAirControl(direction, dt);
+    this.updateBalance(dt);
+    this.updateRocket(direction);
   }
 
   private readContacts(): void {
@@ -171,9 +190,24 @@ export class Vehicle {
     }
   }
 
+  private updateBalance(dt: number): void {
+    if (!this.data.balance || this.airborne) return;
+    const spin = this.chassis.getAngularVelocity();
+    this.chassis.setAngularVelocity(spin + balanceAcceleration(this.data.balance, this.chassis.getAngle(), spin) * dt);
+    for (const w of this.wheels) this.chassis.applyTorque(w.joint.getMotorTorque(1 / dt) * this.data.balance.relief, true);
+  }
+
+  private updateRocket(direction: number): void {
+    const { rocket } = this.data;
+    this.boosting = rocket !== undefined && direction > 0;
+    if (!rocket || !this.boosting) return;
+    const force = this.totalMass * rocket.thrust * Math.max(0, 1 - this.forwardSpeed / rocket.topSpeed);
+    const angle = this.chassis.getAngle();
+    this.chassis.applyForceToCenter(new Vec2(Math.cos(angle) * force, Math.sin(angle) * force), true);
+  }
+
   destroy(): void {
-    for (const w of this.wheels) this.world.destroyBody(w.body);
-    this.world.destroyBody(this.chassis);
+    for (const body of this.bodies) this.world.destroyBody(body);
   }
 }
 

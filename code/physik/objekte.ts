@@ -1,17 +1,33 @@
 import { Box, Chain, RevoluteJoint, Vec2, type Body, type World } from './planck';
 import { smoothGround } from './bodenform';
 import { buildCargo } from './objekt-ladung';
+import { buildLift } from './objekt-aufzug';
+import { buildBreakingBridge } from './objekt-bruchbruecke';
 import { buildMotorSeesaw } from './objekt-motorwippe';
 import { buildScrap, buildTire } from './objekt-schrott';
-import type { GroundPiece, LevelData, LevelObject, Vec } from './typen';
+import { buildGate } from './objekt-tor';
+import type { GroundPiece, LevelData, LevelObject, SurfaceType, Vec } from './typen';
 
 export const GROUND_DEPTH = 14;
 export const PLANK_THICKNESS = 0.22;
 export const SEESAW_THICKNESS = 0.3;
 
 /** Kollisionsgruppen: Brückenbretter berühren nur Loses, also Fahrzeuge und Kisten. */
-const CATEGORY_PLANK = 0x0002;
+export const CATEGORY_PLANK = 0x0002;
 export const CATEGORY_LOOSE = 0x0004;
+
+/** Reibung der Böden. Am Reifen wirkt die Wurzel aus Boden mal Reifenwert. */
+export const SURFACE_FRICTION: Record<SurfaceType, number> = {
+  gras: 1,
+  erde: 1,
+  beton: 1,
+  asphalt: 1,
+  sand: 1,
+  eis: 0.03,
+  schnee: 0.5,
+  manege: 1,
+  fels: 1,
+};
 
 /** Ein sichtbarer Körper: was die Grafik zeichnen muss und wo er sich gerade befindet. */
 export interface Part {
@@ -23,6 +39,16 @@ export interface Part {
   look?: string;
   /** Bewegt angetriebene Teile. Wird vor jedem Physikschritt mit der Schrittnummer aufgerufen. */
   update?(step: number): void;
+  /** Bricht gleich ab. Die Grafik lässt das Teil dann zittern. */
+  cracked?: boolean;
+}
+
+/** Liegt oder steht gerade etwas Bewegliches auf diesem Körper? */
+export function isLoaded(body: Body): boolean {
+  for (let edge = body.getContactList(); edge; edge = edge.next ?? null) {
+    if (edge.contact.isTouching() && edge.other?.isDynamic()) return true;
+  }
+  return false;
 }
 
 export const rad = (deg: number) => (deg * Math.PI) / 180;
@@ -34,7 +60,7 @@ export function buildGround(world: World, piece: GroundPiece): Vec[] {
   const outline: Vec[] = [[first[0], first[1] - GROUND_DEPTH], ...line, [last[0], last[1] - GROUND_DEPTH]];
   world.createBody().createFixture({
     shape: new Chain(outline.map(([x, y]) => new Vec2(x, y))),
-    friction: 1,
+    friction: SURFACE_FRICTION[piece.surface],
   });
   return line;
 }
@@ -48,7 +74,7 @@ function buildObject(world: World, o: LevelObject, level: LevelData): Part[] {
     case 'block': {
       const body = world.createBody({ position: new Vec2(o.x, o.y), angle: rad(o.angle ?? 0) });
       body.createFixture({ shape: new Box(o.w / 2, o.h / 2), friction: 1 });
-      return [{ body, kind: 'block', w: o.w, h: o.h }];
+      return [{ body, kind: 'block', w: o.w, h: o.h, look: o.look }];
     }
     case 'kiste': {
       const body = world.createBody({ type: 'dynamic', position: new Vec2(o.x, o.y), angle: rad(o.angle ?? 0) });
@@ -98,6 +124,14 @@ function buildObject(world: World, o: LevelObject, level: LevelData): Part[] {
       return [buildMotorSeesaw(world, o)];
     case 'ladung':
       return [buildCargo(world, o, level.start)];
+    case 'bruchbruecke':
+      return buildBreakingBridge(world, o);
+    case 'aufzug':
+      return [buildLift(world, o)];
+    case 'tor':
+      return buildGate(world, o);
+    case 'wechsel':
+      return [{ body: world.createBody({ position: new Vec2(o.x, o.y) }), kind: 'wechsel', w: 5, h: 4, look: o.vehicle }];
   }
 }
 

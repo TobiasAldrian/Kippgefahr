@@ -12,12 +12,15 @@ import {
   type InstancedMesh,
 } from 'three';
 import type { Body } from '../physik/planck';
+import type { Vehicle } from '../physik/fahrzeug';
+import type { Part } from '../physik/objekte';
 import type { Pose, Simulation } from '../physik/simulation';
 import type { LevelData, VehicleData } from '../physik/typen';
 import { surfaceColors, themeColors } from './farben';
 import { buildModel, vertexColorMaterial } from './kloetzchen';
 import { buildLandscape, groundHeight } from './landschaft';
 import { partGeometry, wheelGeometry } from './modelle';
+import { wreckingBallGeometry } from './modell-abrissbirne';
 import { Particles } from './partikel';
 
 const FOV = 26;
@@ -35,7 +38,8 @@ export class View {
   private landscape: Group | null = null;
   private readonly movers = new Group();
   private car: Group | null = null;
-  private tracked: { object: Mesh | Group; body: Body }[] = [];
+  private vehicle: Vehicle | null = null;
+  private tracked: { object: Mesh | Group; body: Body; part?: Part }[] = [];
   private readonly geometries = new Map<string, BufferGeometry>();
   private readonly pose: Pose = { x: 0, y: 0, angle: 0 };
   private readonly look = { x: 0, y: 0, distance: 30, lead: 0 };
@@ -109,11 +113,25 @@ export class View {
     this.movers.clear();
     this.tracked = [];
     this.particles.clear();
-    for (const part of sim.parts) this.track(solid(this.cached(`${part.kind}-${part.w}-${part.h}-${part.look}`, () => partGeometry(part))), part.body);
-    const data: VehicleData = sim.vehicle.data;
+    for (const part of sim.parts) this.track(solid(this.cached(`${part.kind}-${part.w}-${part.h}-${part.look}`, () => partGeometry(part))), part.body, part);
+    this.attachVehicle(sim.vehicle);
+    const start = sim.vehicle.chassis.getPosition();
+    Object.assign(this.look, { x: start.x + 4, y: start.y, lead: 4, distance: this.baseDistance });
+    this.shake = 0;
+    this.wasAirborne = false;
+  }
+
+  /** Baut die Figur des Fahrzeugs, beim Start und nach jedem Fahrzeugwechsel. */
+  private attachVehicle(vehicle: Vehicle): void {
+    const old = new Set(this.vehicle?.bodies);
+    for (const t of this.tracked) if (old.has(t.body)) this.movers.remove(t.object);
+    this.tracked = this.tracked.filter((t) => !old.has(t.body));
+    this.vehicle = vehicle;
+    const data: VehicleData = vehicle.data;
     this.car = new Group();
     this.car.add(solid(this.cached(data.id, () => buildModel(data.model))));
-    this.track(this.car, sim.vehicle.chassis);
+    this.track(this.car, vehicle.chassis);
+    if (vehicle.ball) this.track(solid(this.cached(`birne-${data.id}`, () => wreckingBallGeometry(data.crane!))), vehicle.ball);
     data.wheels.forEach((wheel, i) => {
       const axle = new Group();
       const geometry = this.cached(`rad-${wheel.radius}-${wheel.width}`, () => wheelGeometry(wheel));
@@ -123,14 +141,10 @@ export class View {
         mesh.position.z = z;
         axle.add(mesh);
       }
-      this.track(axle, sim.vehicle.wheels[i].body);
+      this.track(axle, vehicle.wheels[i].body);
     });
     this.visibleWidth = data.view ?? VISIBLE_WIDTH;
     this.updateDistance();
-    const start = sim.vehicle.chassis.getPosition();
-    Object.assign(this.look, { x: start.x + 4, y: start.y, lead: 4, distance: this.baseDistance });
-    this.shake = 0;
-    this.wasAirborne = false;
   }
 
   /** Jedes Modell wird nur einmal gebaut, damit der Neustart sofort geht. */
@@ -140,9 +154,9 @@ export class View {
     return geometry;
   }
 
-  private track(object: Mesh | Group, body: Body): void {
+  private track(object: Mesh | Group, body: Body, part?: Part): void {
     this.movers.add(object);
-    this.tracked.push({ object, body });
+    this.tracked.push({ object, body, part });
   }
 
   /** Fahrzeug in seine Klötzchen zerlegen. */
@@ -159,13 +173,21 @@ export class View {
   }
 
   render(sim: Simulation, alpha: number, dt: number): void {
-    for (const { object, body } of this.tracked) {
+    if (sim.vehicle !== this.vehicle) {
+      this.attachVehicle(sim.vehicle);
+      const p = sim.vehicle.chassis.getPosition();
+      this.particles.confetti(p.x, p.y - 2);
+    }
+    for (const { object, body, part } of this.tracked) {
       sim.interpolated(body, alpha, this.pose);
-      object.position.set(this.pose.x, this.pose.y, 0);
+      // Teile, die gleich abbrechen, zittern.
+      const tremble = part?.cracked && body.isStatic() ? 0.07 : 0;
+      object.position.set(this.pose.x + (Math.random() - 0.5) * tremble, this.pose.y + (Math.random() - 0.5) * tremble, 0);
       object.rotation.z = this.pose.angle;
     }
     sim.interpolated(sim.vehicle.chassis, alpha, this.pose);
     this.kickUpDust(sim, dt);
+    this.fireRocket(sim.vehicle);
     this.particles.update(dt, (x) => groundHeight(sim, x));
     this.moveCamera(sim, dt);
     this.renderer.render(this.scene, this.camera);
@@ -185,6 +207,19 @@ export class View {
       } else if (Math.random() < dt * (slip * 14 + Math.abs(v.x) * 0.9)) {
         this.particles.dust(p.x, p.y - w.radius, (Math.random() - 0.5) * 1.6, v.x * 0.2, 0.3, this.dustColor);
       }
+    }
+  }
+
+  private fireRocket(vehicle: Vehicle): void {
+    const { rocket } = vehicle.data;
+    if (!rocket || !vehicle.boosting || !this.car?.visible) return;
+    const { x, y, angle } = this.pose;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const v = vehicle.chassis.getLinearVelocity();
+    for (let i = 0; i < 2; i++) {
+      const color = ['#ffd23f', '#ff8a2b', '#ff5a36', '#fff3b0'][Math.floor(Math.random() * 4)];
+      this.particles.dust(x + rocket.x * cos - rocket.y * sin, y + rocket.x * sin + rocket.y * cos, 0, v.x - cos * 9, v.y - sin * 9, color);
     }
   }
 

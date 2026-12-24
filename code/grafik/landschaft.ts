@@ -5,6 +5,7 @@ import type { Simulation } from '../physik/simulation';
 import type { LevelData, SurfaceType, Vec } from '../physik/typen';
 import { decorations } from './deko';
 import { surfaceColors, themeColors } from './farben';
+import { addLiftRail } from './modell-aufzug';
 import { BoxBatch, seededRandom, vertexColorMaterial } from './kloetzchen';
 
 /** Vorder- und Hinterkante des Bodens. Gefahren wird bei z = 0. */
@@ -26,6 +27,7 @@ export function buildLandscape(level: LevelData, sim: Simulation): Group {
     decorateGround(near, line, surface, random);
     decorations[level.theme].props(near, line, level, random);
   }
+  for (const o of level.objects) if (o.type === 'aufzug') addLiftRail(near, o);
   addGoal(near, level.goal);
   addBackground(far, clouds, level, random);
   group.add(near.build(true), far.build(false), clouds.build(false, '#8d959c'));
@@ -156,7 +158,11 @@ function addBackground(batch: BoxBatch, clouds: BoxBatch, level: LevelData, rand
     }
     batch.add((runStart + to) / 2, height - 23 + layer, z, Math.max(1, to - runStart), 40, 9, color);
   });
-  decorations[level.theme].backdrop?.(batch, from, to, random);
+  const { backdrop, liquid, clouds: cloudy = true } = decorations[level.theme];
+  backdrop?.(batch, from, to, random);
+  // Bis kurz vor die Fahrbahnkante, der Boden verdeckt den Rest.
+  if (liquid) batch.add((from + to) / 2, level.killY - 9.2, -3, to - from, 20, 9.2, liquid);
+  if (!cloudy) return;
   for (let x = from; x < to; x += 13) {
     const y = 13 + random() * 9;
     const z = -30 - random() * 14;
