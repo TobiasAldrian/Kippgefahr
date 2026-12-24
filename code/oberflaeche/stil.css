@@ -41,6 +41,7 @@ body {
   left: 0;
   overflow: hidden;
   transform-origin: 0 0;
+  container: buehne / size;
 }
 
 /* Bei gedrehtem Spiel wandern die sicheren Ränder mit. */
@@ -249,13 +250,18 @@ svg {
 }
 
 #siegzeit {
-  margin: 4px 0 16px;
+  margin: 4px 0 0;
   font-size: 24px;
   font-variant-numeric: tabular-nums;
 }
 
+#siegtext {
+  margin: 0 0 16px;
+}
+
 .reihe {
   display: flex;
+  justify-content: center;
   gap: 12px;
 }
 
@@ -361,23 +367,36 @@ svg {
   inset: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  padding: calc(12px + var(--oben)) calc(20px + var(--rechts)) calc(12px + var(--unten)) calc(20px + var(--links));
+  gap: 14px;
+  padding: calc(16px + var(--oben)) calc(20px + var(--rechts)) calc(12px + var(--unten)) calc(20px + var(--links));
   background: rgb(43 47 58 / 0.5);
   color: #fff;
-  text-align: center;
+}
+
+#startbild header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+#startbild header .knopf-vollbild {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  padding: 0;
 }
 
 h1 {
   display: flex;
-  margin: 0 0 8px;
-  font-size: clamp(48px, 15vmin, 120px);
+  margin: 0;
+  font-size: clamp(34px, 9vmin, 72px);
   font-weight: 900;
-  line-height: 1;
+  line-height: 1.1;
   letter-spacing: -0.02em;
-  -webkit-text-stroke: 12px var(--dunkel);
+  -webkit-text-stroke: 9px var(--dunkel);
   paint-order: stroke fill;
 }
 
@@ -388,27 +407,164 @@ h1 span:first-child {
   transform-origin: 100% 100%;
 }
 
+#fortschritt {
+  flex: 1;
+  padding-left: 12px;
+  font-size: 17px;
+}
+
 #levelwahl {
+  --abstand: 14px;
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-content: safe center;
+  justify-content: center;
+  gap: var(--abstand);
+  width: 100%;
+  max-width: 1260px;
+  min-height: 0;
+  margin: 0 auto;
+  /* Platz für Rahmen und Schatten der Karten, die sonst am Rand abgeschnitten werden. */
+  padding: 6px 6px 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+}
+
+.karte {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 max(112px, (100% - 4 * var(--abstand)) / 5);
+  min-width: 0;
+  padding: 0 0 9px;
+  border-radius: 16px;
+  text-align: left;
+  touch-action: pan-x pan-y;
+}
+
+.karte.dran {
+  outline: 5px solid var(--gelb);
+  outline-offset: 0;
+}
+
+.karte:focus-visible {
+  outline: 5px solid #fff;
+}
+
+.kartenbild {
+  height: clamp(66px, 17vmin, 150px);
+  border-radius: 16px 16px 0 0;
+  overflow: hidden;
+}
+
+.kartenbild svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  stroke: none;
+}
+
+.nummer,
+.stempel {
+  position: absolute;
+  top: 7px;
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  border-radius: 9px;
+}
+
+.nummer {
+  left: 7px;
+  background: var(--hell);
+}
+
+.stempel {
+  right: 7px;
+}
+
+.stempel:empty {
+  display: none;
+}
+
+.stempel svg {
+  width: 20px;
+  height: 20px;
+}
+
+.karte.geschafft .stempel {
+  background: #1f8a3b;
+  color: #fff;
+}
+
+.karte strong {
+  padding: 7px 11px 0;
+  font-size: clamp(15px, 2.6vmin, 20px);
+  line-height: 1.2;
+  /* Lange Namen trennen statt abschneiden. */
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+
+.werte {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 14px;
+  justify-content: space-between;
+  gap: 0 8px;
+  padding: 1px 11px 0;
+  font-size: clamp(13px, 2vmin, 16px);
+  font-variant-numeric: tabular-nums;
 }
 
-#levelwahl button {
-  min-width: 190px;
-  padding: 12px 22px;
-  font-size: 20px;
-}
-
-#levelwahl small {
-  display: block;
-  font-size: 14px;
+.versuche {
+  font-weight: 500;
   color: #5c6675;
+}
+
+.karte:disabled {
+  background: #c3cad3;
+  color: #4a5260;
+  cursor: default;
+}
+
+.karte:disabled:active {
+  transform: none;
+  box-shadow: 0 4px 0 rgb(43 47 58 / 0.25);
+}
+
+/* Gesperrt: Vom Fahrzeug ist nur der Umriss zu sehen. */
+.karte:disabled .kartenbild {
+  filter: saturate(0.25) brightness(0.8);
+}
+
+.karte:disabled .fahrzeug * {
+  fill: var(--dunkel);
+}
+
+.karte:disabled .stempel {
+  background: var(--dunkel);
+  color: #fff;
 }
 
 #startbild p {
   margin: 0;
+  text-align: center;
+}
+
+#startbild #menue-hinweis {
+  position: absolute;
+  bottom: calc(14px + var(--unten));
+  left: 50%;
+  width: max-content;
+  max-width: 88%;
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: var(--dunkel);
+  transform: translateX(-50%);
 }
 
 .nur-touch,
@@ -420,9 +576,38 @@ h1 span:first-child {
   display: block;
 }
 
-@media (max-height: 420px) {
+/* Kleine Bildschirme. Gemessen wird die Bühne, denn im gedrehten Spiel ist der Bildschirm selbst hoch. */
+@container buehne (max-height: 420px) {
   #startbild {
-    gap: 10px;
+    gap: 5px;
+    padding-top: calc(8px + var(--oben));
+    padding-bottom: calc(6px + var(--unten));
+  }
+
+  #startbild p {
+    font-size: 14px;
+  }
+
+  /* Die Steuerung kennt man nach dem ersten Level, die Karten brauchen den Platz. */
+  #startbild.erfahren p:not(#menue-hinweis) {
+    display: none;
+  }
+
+  #levelwahl {
+    --abstand: 10px;
+  }
+
+  .kartenbild {
+    height: 58px;
+  }
+
+  .karte strong {
+    padding: 6px 8px 0;
+    font-size: 14px;
+  }
+
+  .werte {
+    padding: 1px 8px 0;
   }
 }
 

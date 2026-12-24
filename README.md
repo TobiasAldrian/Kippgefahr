@@ -17,13 +17,13 @@ In der Luft hebt Gas die Nase und Rückwärts senkt sie. F schaltet am PC das Vo
 
 | Ordner | Inhalt |
 |---|---|
-| `code/` | Programm: `physik`, `grafik`, `spiel` (Ablauf, Eingabe), `oberflaeche` (Knöpfe, Regler), `daten` (lädt Level und Fahrzeuge) |
+| `code/` | Programm: `physik`, `grafik`, `spiel` (Ablauf, Eingabe), `oberflaeche` (Menü, Knöpfe, Regler), `spielstand` (Fortschritt, Export und Import), `daten` (lädt Level und Fahrzeuge) |
 | `levels/` | Level als JSON |
 | `fahrzeuge/` | Fahrzeuge als JSON: Form, Räder, Fahrwerte, 3D-Modell |
 | `musik/` | Ein Ordner pro Song, MIDI-Spuren im Unterordner `midi` |
 | `soundeffekte/` | Soundeffekte, kommen in Phase 3 |
 | `tests/` | Automatische Tests und die Aufzeichnungen, die beweisen, dass jedes Level schaffbar ist |
-| `dokumentation/` | Beschreibung des Level- und Fahrzeugformats |
+| `dokumentation/` | Beschreibung des Level- und Fahrzeugformats und des Spielstands |
 
 ## Befehle
 
