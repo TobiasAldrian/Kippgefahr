@@ -5,10 +5,20 @@ export type Vec = [x: number, y: number];
 /** Bodenpunkt. Mit "ecke" wird der Punkt nicht geglättet. */
 export type GroundPoint = [x: number, y: number] | [x: number, y: number, kind: 'ecke'];
 
-export type SurfaceType = 'gras' | 'erde' | 'beton';
+export type SurfaceType =
+  | 'gras'
+  | 'erde'
+  | 'beton'
+  | 'asphalt'
+  | 'sand';
 
 /** Aussehen der Umgebung: Himmel, Hintergrund und Deko. */
-export type Theme = 'wiese' | 'baustelle';
+export type Theme =
+  | 'wiese'
+  | 'baustelle'
+  | 'schrottplatz'
+  | 'stadt'
+  | 'wueste';
 
 export interface GroundPiece {
   surface: SurfaceType;
@@ -23,7 +33,17 @@ export type LevelObject =
   /** Wippe, drehbar um ihre Mitte. */
   | { type: 'wippe'; x: number; y: number; length: number; maxAngle: number; startAngle?: number }
   /** Hängebrücke aus einzelnen Brettern. */
-  | { type: 'bruecke'; from: Vec; to: Vec; planks: number };
+  | { type: 'bruecke'; from: Vec; to: Vec; planks: number }
+  /** Zusammengepresstes Autowrack. Fest, oder mit "mass" lose. "color" ist die Lackfarbe. */
+  | { type: 'schrott'; x: number; y: number; w: number; h: number; angle?: number; mass?: number; color?: string }
+  /** Loser Altreifen, der wegrollen kann. */
+  | { type: 'reifen'; x: number; y: number; radius: number; mass?: number }
+  /** Wippe mit Motor: schwingt gleichmäßig, period ist die Dauer einer ganzen Schwingung in s, phase 0 bis 1 der Beginn. */
+  | { type: 'motorwippe'; x: number; y: number; length: number; maxAngle: number; period: number; phase?: number }
+  /** Lose Ladung auf dem Fahrzeug. x/y gelten ab dem Fahrzeug-Startpunkt. Berührt sie den Boden, ist das Level verloren. */
+  | { type: 'ladung'; x: number; y: number; w: number; h: number; mass: number; look?: CargoLook };
+
+export type CargoLook = 'kiste' | 'fass' | 'melone';
 
 export interface LevelData {
   format: 1;
@@ -86,6 +106,10 @@ export interface VehicleData {
   suspensionTravel: number;
   /** Aufprall in m/s, ab dem das Fahrzeug zerbricht. */
   crashSpeed: number;
+  /** Abstand der Räder von der Fahrzeugmitte in der Tiefe in m, sonst 0,72. Bei 0 gibt es nur ein Rad in der Mitte. */
+  track?: number;
+  /** So viele Meter Strecke sind mindestens zu sehen, sonst 23. Für lange Fahrzeuge größer wählen. */
+  view?: number;
   drive: DriveValues;
   model: ModelBox[];
 }

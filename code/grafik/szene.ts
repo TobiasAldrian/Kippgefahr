@@ -40,6 +40,7 @@ export class View {
   private readonly pose: Pose = { x: 0, y: 0, angle: 0 };
   private readonly look = { x: 0, y: 0, distance: 30, lead: 0 };
   private baseDistance = 30;
+  private visibleWidth = VISIBLE_WIDTH;
   private shake = 0;
   private wasAirborne = false;
   private dustColor = '#ffffff';
@@ -77,8 +78,14 @@ export class View {
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
+    this.updateDistance();
+  }
+
+  /** Lange Fahrzeuge bekommen mehr Abstand, Breite und Höhe wachsen gemeinsam. */
+  private updateDistance(): void {
+    const zoom = this.visibleWidth / VISIBLE_WIDTH;
     const halfTan = Math.tan((FOV * Math.PI) / 360);
-    this.baseDistance = Math.max(VISIBLE_HEIGHT / 2 / halfTan, VISIBLE_WIDTH / 2 / (halfTan * this.camera.aspect));
+    this.baseDistance = zoom * Math.max(VISIBLE_HEIGHT / 2 / halfTan, VISIBLE_WIDTH / 2 / (halfTan * this.camera.aspect));
   }
 
   /** Baut die Landschaft eines neuen Levels. Beim Neustart desselben Levels nicht nötig. */
@@ -102,7 +109,7 @@ export class View {
     this.movers.clear();
     this.tracked = [];
     this.particles.clear();
-    for (const part of sim.parts) this.track(solid(this.cached(`${part.kind}-${part.w}-${part.h}`, () => partGeometry(part))), part.body);
+    for (const part of sim.parts) this.track(solid(this.cached(`${part.kind}-${part.w}-${part.h}-${part.look}`, () => partGeometry(part))), part.body);
     const data: VehicleData = sim.vehicle.data;
     this.car = new Group();
     this.car.add(solid(this.cached(data.id, () => buildModel(data.model))));
@@ -110,13 +117,16 @@ export class View {
     data.wheels.forEach((wheel, i) => {
       const axle = new Group();
       const geometry = this.cached(`rad-${wheel.radius}-${wheel.width}`, () => wheelGeometry(wheel));
-      for (const side of [-1, 1]) {
+      const track = data.track ?? 0.72;
+      for (const z of track === 0 ? [0] : [-track, track]) {
         const mesh = solid(geometry);
-        mesh.position.z = side * 0.72;
+        mesh.position.z = z;
         axle.add(mesh);
       }
       this.track(axle, sim.vehicle.wheels[i].body);
     });
+    this.visibleWidth = data.view ?? VISIBLE_WIDTH;
+    this.updateDistance();
     const start = sim.vehicle.chassis.getPosition();
     Object.assign(this.look, { x: start.x + 4, y: start.y, lead: 4, distance: this.baseDistance });
     this.shake = 0;

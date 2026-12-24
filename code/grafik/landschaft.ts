@@ -1,7 +1,9 @@
 import { BufferAttribute, BufferGeometry, Color, Group, Mesh } from 'three';
+import { heightOnLine } from '../physik/bodenform';
 import { GROUND_DEPTH } from '../physik/objekte';
 import type { Simulation } from '../physik/simulation';
 import type { LevelData, SurfaceType, Vec } from '../physik/typen';
+import { decorations } from './deko';
 import { surfaceColors, themeColors } from './farben';
 import { BoxBatch, seededRandom, vertexColorMaterial } from './kloetzchen';
 
@@ -22,8 +24,7 @@ export function buildLandscape(level: LevelData, sim: Simulation): Group {
     ground.castShadow = true;
     group.add(ground);
     decorateGround(near, line, surface, random);
-    if (level.theme === 'wiese') plantMeadow(near, line, level, random);
-    else placeSiteProps(near, line, level, random);
+    decorations[level.theme].props(near, line, level, random);
   }
   addGoal(near, level.goal);
   addBackground(far, clouds, level, random);
@@ -38,19 +39,6 @@ export function groundHeight(sim: Simulation, x: number): number | null {
     return heightOnLine(line, x);
   }
   return null;
-}
-
-function heightOnLine(line: Vec[], x: number): number {
-  let lo = 0;
-  let hi = line.length - 1;
-  while (hi - lo > 1) {
-    const mid = (lo + hi) >> 1;
-    if (line[mid][0] <= x) lo = mid;
-    else hi = mid;
-  }
-  const [x0, y0] = line[lo];
-  const [x1, y1] = line[hi];
-  return x1 === x0 ? y1 : y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
 }
 
 function groundGeometry(line: Vec[], surface: SurfaceType): BufferGeometry {
@@ -129,59 +117,6 @@ function decorateGround(batch: BoxBatch, line: Vec[], surface: SurfaceType, rand
   }
 }
 
-function plantMeadow(batch: BoxBatch, line: Vec[], level: LevelData, random: () => number): void {
-  const leaves = themeColors[level.theme].leaves;
-  const pick = (list: string[]) => list[Math.floor(random() * list.length)];
-  for (let x = line[0][0] + 1; x < line[line.length - 1][0] - 1; x += 0.7) {
-    const roll = random();
-    const back = -2.6 - random() * 3.8;
-    const y = heightOnLine(line, x);
-    if (roll < 0.1) {
-      const h = 1.2 + random() * 1.2;
-      const size = 1.4 + random() * 0.8;
-      const tone = pick(leaves);
-      batch.add(x, y + h / 2 - 0.2, back, 0.4, h + 0.4, 0.4, '#8a5a34');
-      batch.add(x, y + h + size * 0.35, back, size, size * 0.8, size, tone);
-      batch.add(x + 0.1, y + h + size * 0.95, back, size * 0.6, size * 0.5, size * 0.6, tone);
-    } else if (roll < 0.2) {
-      const s = 0.5 + random() * 0.5;
-      batch.add(x, y + s * 0.3, back, s * 1.5, s * 0.9, s, pick(leaves));
-    } else if (roll < 0.25) {
-      const s = 0.4 + random() * 0.5;
-      batch.add(x, y + s * 0.25, back, s * 1.3, s * 0.8, s, '#a9b4bf');
-    } else if (roll < 0.62) {
-      const z = random() < 0.4 ? 1.35 : back;
-      batch.add(x, y + 0.13, z, 0.08, 0.34, 0.08, '#4fa52a');
-      batch.add(x, y + 0.34, z, 0.2, 0.16, 0.2, pick(['#ffffff', '#ffd23f', '#ff6fa3', '#ff5a36']));
-    }
-  }
-}
-
-function placeSiteProps(batch: BoxBatch, line: Vec[], level: LevelData, random: () => number): void {
-  for (let x = line[0][0] + 1; x < line[line.length - 1][0] - 1; x += 1.3) {
-    const roll = random();
-    const z = -2.6 - random() * 3;
-    const y = heightOnLine(line, x);
-    if (Math.abs(x - level.goal[0]) < 2) continue;
-    if (roll < 0.22) {
-      batch.add(x, y + 0.04, z, 0.62, 0.1, 0.62, '#ff6a2b');
-      batch.add(x, y + 0.26, z, 0.38, 0.36, 0.38, '#ff6a2b');
-      batch.add(x, y + 0.5, z, 0.28, 0.16, 0.28, '#ffffff');
-      batch.add(x, y + 0.68, z, 0.18, 0.22, 0.18, '#ff6a2b');
-    } else if (roll < 0.36) {
-      batch.add(x - 0.6, y + 0.4, z, 0.12, 0.9, 0.12, '#5c6675');
-      batch.add(x + 0.6, y + 0.4, z, 0.12, 0.9, 0.12, '#5c6675');
-      for (let i = 0; i < 4; i++) batch.add(x - 0.6 + i * 0.4, y + 0.8, z + 0.05, 0.4, 0.3, 0.1, i % 2 ? '#ffffff' : '#e8413b');
-    } else if (roll < 0.48) {
-      for (let i = 0; i < 3; i++) batch.add(x, y + 0.14 + i * 0.26, z, 1.5 - i * 0.3, 0.24, 1.1, i % 2 ? '#d9a05f' : '#c98d4a');
-    } else if (roll < 0.56) {
-      const s = 0.8 + random() * 0.6;
-      batch.add(x, y + s * 0.3, z, s * 1.8, s * 0.7, s * 1.2, '#b98a5c');
-      batch.add(x, y + s * 0.8, z, s, s * 0.5, s * 0.7, '#c79a6b');
-    }
-  }
-}
-
 /** Zieltor neben der Strecke, dazu ein Karostreifen quer über die Fahrbahn. */
 function addGoal(batch: BoxBatch, [x, y]: Vec): void {
   const z = -2;
@@ -221,9 +156,7 @@ function addBackground(batch: BoxBatch, clouds: BoxBatch, level: LevelData, rand
     }
     batch.add((runStart + to) / 2, height - 23 + layer, z, Math.max(1, to - runStart), 40, 9, color);
   });
-  if (level.theme === 'baustelle') {
-    for (let x = from + 30; x < to; x += 48) addCrane(batch, x + random() * 10, -36);
-  }
+  decorations[level.theme].backdrop?.(batch, from, to, random);
   for (let x = from; x < to; x += 13) {
     const y = 13 + random() * 9;
     const z = -30 - random() * 14;
@@ -232,15 +165,4 @@ function addBackground(batch: BoxBatch, clouds: BoxBatch, level: LevelData, rand
     clouds.add(x + s * 0.5, y + s * 0.7, z, s * 1.7, s, s * 1.4, '#ffffff');
     clouds.add(x - s * 1.3, y - s * 0.1, z + 0.4, s * 1.4, s * 0.7, s * 1.2, '#f4faff');
   }
-}
-
-function addCrane(batch: BoxBatch, x: number, z: number): void {
-  const color = '#ffc02e';
-  const top = 11;
-  for (let i = 0; i < 9; i++) batch.add(x, top - 1.6 - i * 1.7, z, 1.1, 1.7, 1.1, i % 2 ? color : '#f0a91e');
-  batch.add(x + 4.5, top - 0.4, z, 16, 0.8, 0.9, color);
-  batch.add(x - 3.2, top - 1.3, z, 2, 1.8, 1.4, '#6b7787');
-  batch.add(x, top + 1, z, 0.8, 2.4, 0.8, '#f0a91e');
-  batch.add(x + 9, top - 2.8, z, 0.15, 4.4, 0.15, '#5c6675');
-  batch.add(x + 9, top - 5.4, z, 2, 1, 1.4, '#e8413b');
 }

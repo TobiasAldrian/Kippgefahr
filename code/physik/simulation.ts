@@ -1,4 +1,5 @@
 import { Vec2, World, type Body } from './planck';
+import { cargoLost } from './objekt-ladung';
 import { buildGround, buildObjects, type Part } from './objekte';
 import { Vehicle, type Input } from './fahrzeug';
 import type { DriveValues, LevelData, SurfaceType, Vec, VehicleData } from './typen';
@@ -11,7 +12,7 @@ const UPSIDE_DOWN_LIMIT = 0.5;
 const STUCK_LIMIT = 2.5;
 const GOAL_HEIGHT = 6;
 
-export type LossReason = 'umgekippt' | 'abgestuerzt' | 'zerstoert' | 'festgefahren';
+export type LossReason = 'umgekippt' | 'abgestuerzt' | 'zerstoert' | 'festgefahren' | 'ladung-verloren';
 
 export interface Pose {
   x: number;
@@ -24,6 +25,7 @@ export class Simulation {
   readonly world: World;
   readonly vehicle: Vehicle;
   readonly parts: Part[];
+  private readonly cargo: Part[];
   readonly groundLines: { surface: SurfaceType; line: Vec[] }[];
   status: 'faehrt' | 'geschafft' | 'verloren' = 'faehrt';
   lossReason: LossReason | null = null;
@@ -44,6 +46,7 @@ export class Simulation {
     this.world = new World({ gravity: new Vec2(0, -drive.gravity), allowSleep: true });
     this.groundLines = level.ground.map((g) => ({ surface: g.surface, line: buildGround(this.world, g) }));
     this.parts = buildObjects(this.world, level);
+    this.cargo = this.parts.filter((p) => p.kind === 'ladung');
     this.vehicle = new Vehicle(this.world, vehicleData, drive, level.start[0], level.start[1]);
     this.world.on('post-solve', (contact, impulse) => {
       const chassis = this.vehicle.chassis;
@@ -71,6 +74,7 @@ export class Simulation {
     const active = running ? input : { gas: false, back: false };
     if (running && this.firstInputStep < 0 && (input.gas || input.back)) this.firstInputStep = this.steps;
     this.vehicle.update(active, DT);
+    for (const part of this.parts) part.update?.(this.steps);
     this.impact = 0;
     this.world.step(DT, 8, 4);
     this.steps++;
@@ -110,6 +114,7 @@ export class Simulation {
     if (p.x >= gx && p.y > gy - 1 && p.y < gy + GOAL_HEIGHT) return this.finish('geschafft');
     if (p.y < this.level.killY) return this.finish('verloren', 'abgestuerzt');
     if (this.impact > v.data.crashSpeed) return this.finish('verloren', 'zerstoert');
+    if (this.cargo.some((c) => cargoLost(c, v.chassis))) return this.finish('verloren', 'ladung-verloren');
 
     this.upsideDownTime = v.chassisTouching && v.uprightness < -0.2 ? this.upsideDownTime + DT : 0;
     if (this.upsideDownTime > UPSIDE_DOWN_LIMIT) return this.finish('verloren', 'umgekippt');

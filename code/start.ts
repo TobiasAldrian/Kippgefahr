@@ -12,6 +12,7 @@ const LOSS_TEXT: Record<LossReason, string> = {
   abgestuerzt: 'Abgestürzt!',
   zerstoert: 'Zerlegt!',
   festgefahren: 'Festgefahren!',
+  'ladung-verloren': 'Ladung verloren!',
 };
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;

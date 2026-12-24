@@ -1,5 +1,8 @@
 import { Box, Chain, RevoluteJoint, Vec2, type Body, type World } from './planck';
 import { smoothGround } from './bodenform';
+import { buildCargo } from './objekt-ladung';
+import { buildMotorSeesaw } from './objekt-motorwippe';
+import { buildScrap, buildTire } from './objekt-schrott';
 import type { GroundPiece, LevelData, LevelObject, Vec } from './typen';
 
 export const GROUND_DEPTH = 14;
@@ -16,9 +19,13 @@ export interface Part {
   kind: LevelObject['type'];
   w: number;
   h: number;
+  /** Farbe oder Variante, falls es die Objektart in mehreren Ausführungen gibt. */
+  look?: string;
+  /** Bewegt angetriebene Teile. Wird vor jedem Physikschritt mit der Schrittnummer aufgerufen. */
+  update?(step: number): void;
 }
 
-const rad = (deg: number) => (deg * Math.PI) / 180;
+export const rad = (deg: number) => (deg * Math.PI) / 180;
 
 export function buildGround(world: World, piece: GroundPiece): Vec[] {
   const line = smoothGround(piece.points);
@@ -33,10 +40,10 @@ export function buildGround(world: World, piece: GroundPiece): Vec[] {
 }
 
 export function buildObjects(world: World, level: LevelData): Part[] {
-  return level.objects.flatMap((o) => buildObject(world, o));
+  return level.objects.flatMap((o) => buildObject(world, o, level));
 }
 
-function buildObject(world: World, o: LevelObject): Part[] {
+function buildObject(world: World, o: LevelObject, level: LevelData): Part[] {
   switch (o.type) {
     case 'block': {
       const body = world.createBody({ position: new Vec2(o.x, o.y), angle: rad(o.angle ?? 0) });
@@ -83,6 +90,14 @@ function buildObject(world: World, o: LevelObject): Part[] {
     }
     case 'bruecke':
       return buildBridge(world, o);
+    case 'schrott':
+      return [buildScrap(world, o)];
+    case 'reifen':
+      return [buildTire(world, o)];
+    case 'motorwippe':
+      return [buildMotorSeesaw(world, o)];
+    case 'ladung':
+      return [buildCargo(world, o, level.start)];
   }
 }
 

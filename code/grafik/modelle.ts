@@ -2,6 +2,9 @@ import { CylinderGeometry, type BufferGeometry } from 'three';
 import type { Part } from '../physik/objekte';
 import type { ModelBox, VehicleData } from '../physik/typen';
 import { buildModel, paint } from './kloetzchen';
+import { cargoGeometry } from './modell-ladung';
+import { motorSeesawGeometry } from './modell-motorwippe';
+import { scrapGeometry, tireGeometry } from './modell-schrott';
 
 export function wheelGeometry(wheel: VehicleData['wheels'][number]): BufferGeometry {
   const { radius: r, width: w } = wheel;
@@ -46,5 +49,13 @@ export function partGeometry(part: Part): BufferGeometry {
       ]);
     case 'block':
       return buildModel([[0, 0, 0, w, h, 3, '#aeb9c6']]);
+    case 'schrott':
+      return scrapGeometry(part);
+    case 'reifen':
+      return tireGeometry(part);
+    case 'motorwippe':
+      return motorSeesawGeometry(part);
+    case 'ladung':
+      return cargoGeometry(part);
   }
 }
