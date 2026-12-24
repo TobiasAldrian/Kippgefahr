@@ -20,3 +20,5 @@ Liegt im Browser unter dem Schlüssel `kippgefahr-spielstand`, doppelt in Indexe
 - Import: Pro Level bleibt das Bessere aus beiden Ständen (geschafft, schnellere Zeit, mehr Versuche).
 
 Die Fahrgefühl-Regler liegen getrennt davon unter `kippgefahr-fahrwerte`, nach Fahrzeug sortiert und nur mit den geänderten Werten.
+
+Die Lautstärke liegt ebenfalls getrennt unter `kippgefahr-lautstaerke`, zum Beispiel `{"music":7,"effects":8}`, in Stufen von 0 bis 10. Beides gehört nicht zum Export.

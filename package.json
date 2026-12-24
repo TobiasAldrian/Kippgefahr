@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
+    "musik": "node code/werkzeuge/musik-umwandeln.mjs",
     "aufzeichnen": "vitest run --config tests/werkzeuge/aufzeichnen.config.ts"
   },
   "dependencies": {

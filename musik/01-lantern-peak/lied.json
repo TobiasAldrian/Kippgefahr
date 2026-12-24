@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "title": "Lantern Peak",
+  "bpm": 140,
+  "introBars": 2,
+  "loopBars": 24,
+  "themes": ["wiese", "stadt"]
+}

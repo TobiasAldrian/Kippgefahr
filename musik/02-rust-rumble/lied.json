@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "title": "Rust Rumble",
+  "bpm": 128,
+  "introBars": 2,
+  "loopBars": 24,
+  "themes": ["schrottplatz", "wueste"]
+}
