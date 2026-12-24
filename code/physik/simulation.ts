@@ -1,0 +1,127 @@
+import { Vec2, World, type Body } from './planck';
+import { buildGround, buildObjects, type Part } from './objekte';
+import { Vehicle, type Input } from './fahrzeug';
+import type { DriveValues, LevelData, SurfaceType, Vec, VehicleData } from './typen';
+
+/** Fester Zeitschritt: Das Spiel rechnet immer 120-mal pro Sekunde, egal wie schnell der Bildschirm ist. */
+export const STEPS_PER_SECOND = 120;
+export const DT = 1 / STEPS_PER_SECOND;
+
+const UPSIDE_DOWN_LIMIT = 0.5;
+const STUCK_LIMIT = 2.5;
+const GOAL_HEIGHT = 6;
+
+export type LossReason = 'umgekippt' | 'abgestuerzt' | 'zerstoert' | 'festgefahren';
+
+export interface Pose {
+  x: number;
+  y: number;
+  angle: number;
+}
+
+/** Ein kompletter Durchlauf eines Levels, ohne Grafik und ohne Browser. Gleiche Eingaben ergeben gleiche Fahrt. */
+export class Simulation {
+  readonly world: World;
+  readonly vehicle: Vehicle;
+  readonly parts: Part[];
+  readonly groundLines: { surface: SurfaceType; line: Vec[] }[];
+  status: 'faehrt' | 'geschafft' | 'verloren' = 'faehrt';
+  lossReason: LossReason | null = null;
+  steps = 0;
+  /** Stärkster Aufprall des Aufbaus im letzten Schritt in m/s. */
+  impact = 0;
+  private firstInputStep = -1;
+  private endStep = -1;
+  private upsideDownTime = 0;
+  private stuckTime = 0;
+  private readonly previous = new Map<Body, Pose>();
+
+  constructor(
+    readonly level: LevelData,
+    vehicleData: VehicleData,
+    drive: DriveValues = vehicleData.drive,
+  ) {
+    this.world = new World({ gravity: new Vec2(0, -drive.gravity), allowSleep: true });
+    this.groundLines = level.ground.map((g) => ({ surface: g.surface, line: buildGround(this.world, g) }));
+    this.parts = buildObjects(this.world, level);
+    this.vehicle = new Vehicle(this.world, vehicleData, drive, level.start[0], level.start[1]);
+    this.world.on('post-solve', (contact, impulse) => {
+      const chassis = this.vehicle.chassis;
+      if (contact.getFixtureA().getBody() !== chassis && contact.getFixtureB().getBody() !== chassis) return;
+      const total = impulse.normalImpulses.reduce((a, b) => a + (b || 0), 0);
+      this.impact = Math.max(this.impact, total / this.vehicle.totalMass);
+    });
+    this.rememberPoses();
+  }
+
+  /** Fahrzeit in Sekunden, gezählt ab der ersten Eingabe. */
+  get time(): number {
+    if (this.firstInputStep < 0) return 0;
+    return ((this.endStep < 0 ? this.steps : this.endStep) - this.firstInputStep) * DT;
+  }
+
+  setDrive(drive: DriveValues): void {
+    this.vehicle.drive = drive;
+    this.world.setGravity(new Vec2(0, -drive.gravity));
+  }
+
+  step(input: Input): void {
+    this.rememberPoses();
+    const running = this.status === 'faehrt';
+    const active = running ? input : { gas: false, back: false };
+    if (running && this.firstInputStep < 0 && (input.gas || input.back)) this.firstInputStep = this.steps;
+    this.vehicle.update(active, DT);
+    this.impact = 0;
+    this.world.step(DT, 8, 4);
+    this.steps++;
+    if (running) this.checkEnd();
+  }
+
+  /** Lage zwischen zwei Physikschritten, für flüssige Bewegung auf jedem Bildschirm. */
+  interpolated(body: Body, alpha: number, out: Pose): Pose {
+    const now = body.getPosition();
+    const angle = body.getAngle();
+    const before = this.previous.get(body);
+    out.x = before ? before.x + (now.x - before.x) * alpha : now.x;
+    out.y = before ? before.y + (now.y - before.y) * alpha : now.y;
+    out.angle = before ? before.angle + (angle - before.angle) * alpha : angle;
+    return out;
+  }
+
+  private rememberPoses(): void {
+    for (let b = this.world.getBodyList(); b; b = b.getNext()) {
+      if (b.isStatic()) continue;
+      const p = b.getPosition();
+      const pose = this.previous.get(b);
+      if (pose) {
+        pose.x = p.x;
+        pose.y = p.y;
+        pose.angle = b.getAngle();
+      } else {
+        this.previous.set(b, { x: p.x, y: p.y, angle: b.getAngle() });
+      }
+    }
+  }
+
+  private checkEnd(): void {
+    const v = this.vehicle;
+    const p = v.chassis.getPosition();
+    const [gx, gy] = this.level.goal;
+    if (p.x >= gx && p.y > gy - 1 && p.y < gy + GOAL_HEIGHT) return this.finish('geschafft');
+    if (p.y < this.level.killY) return this.finish('verloren', 'abgestuerzt');
+    if (this.impact > v.data.crashSpeed) return this.finish('verloren', 'zerstoert');
+
+    this.upsideDownTime = v.chassisTouching && v.uprightness < -0.2 ? this.upsideDownTime + DT : 0;
+    if (this.upsideDownTime > UPSIDE_DOWN_LIMIT) return this.finish('verloren', 'umgekippt');
+
+    const helpless = v.chassisTouching && v.airborne && v.chassis.getLinearVelocity().length() < 0.4;
+    this.stuckTime = helpless ? this.stuckTime + DT : 0;
+    if (this.stuckTime > STUCK_LIMIT) this.finish('verloren', 'festgefahren');
+  }
+
+  private finish(status: 'geschafft' | 'verloren', reason: LossReason | null = null): void {
+    this.status = status;
+    this.lossReason = reason;
+    this.endStep = this.steps;
+  }
+}

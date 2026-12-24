@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "id": "testlevel-02-baustelle",
+  "name": "Baustelle",
+  "hint": "In der Luft: Gas hebt die Nase, Rückwärts senkt sie.",
+  "vehicle": "kleinwagen",
+  "theme": "baustelle",
+  "start": [4, 1],
+  "goal": [150, 4],
+  "killY": -8,
+  "ground": [
+    {
+      "surface": "erde",
+      "points": [
+        [-12, 5, "ecke"], [-7, 5, "ecke"], [-6, 0, "ecke"], [14, 0],
+        [20, 0.6], [25, 2.4, "ecke"]
+      ]
+    },
+    {
+      "surface": "erde",
+      "points": [[31, 1.2, "ecke"], [37, 0], [55, 0], [67, 0, "ecke"]]
+    },
+    { "surface": "erde", "points": [[81, 0, "ecke"], [86, 0], [92, 2], [96, 2, "ecke"]] },
+    { "surface": "beton", "points": [[112, 2, "ecke"], [118, 2], [124, 3.6], [127, 5.2, "ecke"]] },
+    {
+      "surface": "erde",
+      "points": [[135, 3.2, "ecke"], [139, 4], [162, 4, "ecke"], [163, 9, "ecke"], [172, 9, "ecke"]]
+    }
+  ],
+  "objects": [
+    { "type": "kiste", "x": 144, "y": 4.5, "w": 1, "h": 1, "mass": 0.4 },
+    { "type": "kiste", "x": 144, "y": 5.5, "w": 1, "h": 1, "mass": 0.4 },
+    { "type": "kiste", "x": 144, "y": 6.5, "w": 1, "h": 1, "mass": 0.4 },
+    { "type": "wippe", "x": 74, "y": 1.25, "length": 14, "maxAngle": 12, "startAngle": 12 },
+    { "type": "bruecke", "from": [96, 2], "to": [112, 2], "planks": 14 }
+  ],
+  "checkpoints": [],
+  "stars": []
+}

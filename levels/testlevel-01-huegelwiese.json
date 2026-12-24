@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "id": "testlevel-01-huegelwiese",
+  "name": "Hügelwiese",
+  "hint": "Nimm vor steilen Kuppen Gas weg.",
+  "vehicle": "kleinwagen",
+  "theme": "wiese",
+  "start": [4, 1],
+  "goal": [150, 2],
+  "killY": -10,
+  "ground": [
+    {
+      "surface": "gras",
+      "points": [
+        [-12, 5, "ecke"], [-7, 5, "ecke"], [-6, 0, "ecke"], [12, 0],
+        [18, 1.6], [24, 0], [30, 0], [36, 3], [42, 0.6], [47, 0.6],
+        [53, 4.4], [57, 4.6], [63, 1], [68, 1], [73, 4.2], [76, 5, "ecke"],
+        [76.2, 2, "ecke"], [84, 0.6], [92, 0], [97, 1.2], [101, 0], [105, 1.2], [109, 0], [113, 1.2], [117, 0],
+        [122, 0.2], [130, 5.8], [133, 6], [141, 2], [146, 2], [160, 2, "ecke"], [161, 7, "ecke"], [168, 7, "ecke"]
+      ]
+    }
+  ],
+  "objects": [],
+  "checkpoints": [],
+  "stars": []
+}

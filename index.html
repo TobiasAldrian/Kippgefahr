@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <title>Kippgefahr</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#4db8ff" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  </head>
+  <body>
+    <div id="buehne">
+      <canvas id="bild"></canvas>
+
+      <div id="anzeige">
+        <div id="kopf">
+          <strong id="levelname"></strong>
+          <span id="zeit">0,00</span>
+        </div>
+        <div id="knoepfe">
+          <button type="button" id="knopf-neu" aria-label="Neustart" title="Neustart (R)">
+            <svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.2-5.1M19 3v5h-5" /></svg>
+          </button>
+          <button type="button" id="knopf-regler" aria-label="Fahrgefühl einstellen" title="Fahrgefühl einstellen">
+            <svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2.2" /><circle cx="9" cy="17" r="2.2" /></svg>
+          </button>
+          <button type="button" id="knopf-vollbild" aria-label="Vollbild" title="Vollbild (F)">
+            <svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /></svg>
+          </button>
+          <button type="button" id="knopf-menue" aria-label="Zur Levelauswahl" title="Zur Levelauswahl">
+            <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+          </button>
+        </div>
+        <p id="tipp"></p>
+        <div id="pedal-rueck" class="pedal"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg></div>
+        <div id="pedal-gas" class="pedal"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></svg></div>
+      </div>
+
+      <div id="meldung" hidden></div>
+
+      <div id="geschafft" hidden>
+        <h2>Geschafft!</h2>
+        <p id="siegzeit"></p>
+        <div class="reihe">
+          <button type="button" id="nochmal">Nochmal</button>
+          <button type="button" id="weiter" class="haupt"></button>
+        </div>
+      </div>
+
+      <aside id="reglerfeld" hidden></aside>
+
+      <div id="startbild">
+        <h1><span>Kipp</span><span>gefahr</span></h1>
+        <div id="levelwahl"></div>
+        <p class="nur-pc">Pfeiltasten oder A/D zum Fahren, R = Neustart, F = Vollbild</p>
+        <p class="nur-touch">Rechte Hälfte = Gas, linke Hälfte = rückwärts</p>
+      </div>
+    </div>
+    <noscript>
+      <p style="position: fixed; inset: 0; margin: 0; padding: 2em; background: #fff; font: 18px sans-serif">
+        Diese Vorschau führt das Spiel nicht aus. Öffne die Datei bitte in einem Browser, zum Beispiel über „Teilen“ in Microsoft Edge.
+      </p>
+    </noscript>
+    <script type="module" src="/code/start.ts"></script>
+  </body>
+</html>

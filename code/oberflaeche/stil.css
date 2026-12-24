@@ -1,0 +1,433 @@
+:root {
+  --dunkel: #2b2f3a;
+  --rot: #ff5a36;
+  --gelb: #ffd23f;
+  --hell: #ffffff;
+  /* Abstand zu Kamera-Insel und abgerundeten Ecken */
+  --oben: env(safe-area-inset-top, 0px);
+  --rechts: env(safe-area-inset-right, 0px);
+  --unten: env(safe-area-inset-bottom, 0px);
+  --links: env(safe-area-inset-left, 0px);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  background: var(--dunkel);
+  color: var(--dunkel);
+  font: 700 16px/1.3 ui-rounded, 'SF Pro Rounded', 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+#buehne {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  transform-origin: 0 0;
+}
+
+/* Bei gedrehtem Spiel wandern die sicheren Ränder mit. */
+#buehne.gedreht {
+  --oben: env(safe-area-inset-right, 0px);
+  --rechts: env(safe-area-inset-bottom, 0px);
+  --unten: env(safe-area-inset-left, 0px);
+  --links: env(safe-area-inset-top, 0px);
+}
+
+#bild {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+button {
+  font: inherit;
+  color: var(--dunkel);
+  background: var(--hell);
+  border: 0;
+  border-radius: 12px;
+  min-height: 46px;
+  padding: 8px 18px;
+  box-shadow: 0 4px 0 rgb(43 47 58 / 0.25);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 rgb(43 47 58 / 0.25);
+}
+
+button:focus-visible {
+  outline: 3px solid var(--dunkel);
+  outline-offset: 2px;
+}
+
+button.haupt {
+  background: var(--rot);
+  color: #fff;
+}
+
+svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#anzeige {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Solange das Startbild zu sehen ist, bleibt die Anzeige weg. */
+#anzeige:has(~ #startbild:not([hidden])) {
+  display: none;
+}
+
+#kopf {
+  position: absolute;
+  top: calc(14px + var(--oben));
+  left: calc(18px + var(--links));
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 16px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.88);
+}
+
+#zeit {
+  min-width: 3.4em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+#knoepfe {
+  position: absolute;
+  top: calc(14px + var(--oben));
+  right: calc(18px + var(--rechts));
+  display: flex;
+  gap: 10px;
+}
+
+#knoepfe button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  pointer-events: auto;
+}
+
+#knoepfe button.aktiv {
+  background: var(--gelb);
+}
+
+#tipp {
+  position: absolute;
+  top: calc(74px + var(--oben));
+  left: 50%;
+  max-width: 80%;
+  margin: 0;
+  padding: 8px 18px;
+  border-radius: 12px;
+  background: rgb(43 47 58 / 0.78);
+  color: #fff;
+  transform: translateX(-50%);
+  animation: tipp 5s forwards;
+}
+
+@keyframes tipp {
+  0%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.pedal {
+  display: none;
+  position: absolute;
+  bottom: calc(18px + var(--unten));
+  width: 76px;
+  height: 76px;
+  place-items: center;
+  border-radius: 20px;
+  background: rgb(255 255 255 / 0.4);
+  color: var(--dunkel);
+  opacity: 0.75;
+}
+
+.pedal svg {
+  width: 38px;
+  height: 38px;
+}
+
+.touch .pedal {
+  display: grid;
+}
+
+#pedal-rueck {
+  left: calc(24px + var(--links));
+}
+
+#pedal-gas {
+  right: calc(24px + var(--rechts));
+}
+
+.gas #pedal-gas,
+.rueck #pedal-rueck {
+  background: var(--gelb);
+  opacity: 1;
+  transform: scale(0.94);
+}
+
+#meldung {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-bottom: 18%;
+  pointer-events: none;
+  color: #fff;
+  font-size: clamp(38px, 8vmin, 84px);
+  font-weight: 900;
+  -webkit-text-stroke: 10px var(--dunkel);
+  paint-order: stroke fill;
+  animation: aufploppen 0.18s ease-out;
+}
+
+@keyframes aufploppen {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+
+#geschafft {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 22px 30px 26px;
+  border-radius: 22px;
+  background: var(--gelb);
+  box-shadow: 0 8px 0 rgb(43 47 58 / 0.25);
+  text-align: center;
+}
+
+#geschafft h2 {
+  margin: 0;
+  font-size: 40px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+#siegzeit {
+  margin: 4px 0 16px;
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+
+.reihe {
+  display: flex;
+  gap: 12px;
+}
+
+.reihe button {
+  white-space: nowrap;
+}
+
+#reglerfeld {
+  position: absolute;
+  top: calc(70px + var(--oben));
+  right: calc(18px + var(--rechts));
+  bottom: calc(14px + var(--unten));
+  display: flex;
+  flex-direction: column;
+  width: 336px;
+  max-height: 640px;
+  border-radius: 18px;
+  background: rgb(255 255 255 / 0.95);
+  overflow: hidden;
+}
+
+#reglerfeld header,
+#reglerfeld footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px 8px 16px;
+}
+
+#reglerfeld h2 {
+  margin: 0;
+  font-size: 19px;
+}
+
+#reglerfeld button {
+  min-height: 40px;
+  padding: 4px 14px;
+  background: #e8edf3;
+  box-shadow: none;
+}
+
+#reglerfeld button.haupt {
+  background: var(--rot);
+}
+
+.regler-liste {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+
+.regler {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px 5px 16px;
+}
+
+.regler-name {
+  flex: 1;
+  font-size: 15px;
+  line-height: 1.15;
+}
+
+.regler small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: #5c6675;
+}
+
+.regler output {
+  width: 44px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.regler.geaendert output {
+  border-radius: 8px;
+  background: var(--gelb);
+}
+
+#reglerfeld .regler button {
+  width: 42px;
+  padding: 0;
+  font-size: 20px;
+}
+
+#regler-text {
+  height: 90px;
+  margin: 0 12px 12px;
+  font: 13px/1.3 monospace;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+#startbild {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: calc(12px + var(--oben)) calc(20px + var(--rechts)) calc(12px + var(--unten)) calc(20px + var(--links));
+  background: rgb(43 47 58 / 0.5);
+  color: #fff;
+  text-align: center;
+}
+
+h1 {
+  display: flex;
+  margin: 0 0 8px;
+  font-size: clamp(48px, 15vmin, 120px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  -webkit-text-stroke: 12px var(--dunkel);
+  paint-order: stroke fill;
+}
+
+/* Die erste Silbe kippt, passend zum Namen. */
+h1 span:first-child {
+  color: var(--gelb);
+  transform: rotate(-9deg) translate(-2%, 5%);
+  transform-origin: 100% 100%;
+}
+
+#levelwahl {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+
+#levelwahl button {
+  min-width: 190px;
+  padding: 12px 22px;
+  font-size: 20px;
+}
+
+#levelwahl small {
+  display: block;
+  font-size: 14px;
+  color: #5c6675;
+}
+
+#startbild p {
+  margin: 0;
+}
+
+.nur-touch,
+.touch .nur-pc {
+  display: none;
+}
+
+.touch .nur-touch {
+  display: block;
+}
+
+@media (max-height: 420px) {
+  #startbild {
+    gap: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #meldung {
+    animation: none;
+  }
+}
