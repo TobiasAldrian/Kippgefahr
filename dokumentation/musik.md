@@ -5,9 +5,11 @@ Jeder Song hat einen Ordner `musik/NN-name/`:
 | Datei | Inhalt |
 |---|---|
 | `lied.json` | Titel, Tempo, Takte von Intro und Loop, Umgebungen (`themes`), in denen er läuft |
-| `midi/name-p1-lead.mid`, `-p2-harmony`, `-tri-bass`, `-noise-drums` | Die vier Spuren im NES-Stil |
+| `midi/name-p1-lead.mid`, `-p2-harmony`, `-tri-bass`, `-noise-drums` | Die vier Spuren im NES-Stil, nur auf dem eigenen Rechner |
 | `name-intro.ogg`, `name-loop.ogg` | Fertige Aufnahme aus FL Studio, auch als WAV möglich |
-| `name-spiel.mp3` | Spielfassung, entsteht mit `npm run musik` |
+| `name-spiel.mp3` | Spielfassung, entsteht mit `npm run musik`. Nur sie kommt ins Spiel |
+
+Die MIDI-Spuren sind nicht öffentlich. Sie liegen in den Projektdateien, `.gitignore` hält sie aus dem Repo heraus. Solange es keine Aufnahme gibt, rechnet `npm run musik` aus ihnen einen Platzhalter als MP3. Dafür die Spuren vorher in den Unterordner `midi` legen.
 
 Der erste Song ist das Hauptthema und läuft auch im Menü. Jede Umgebung gehört zu genau einem Song.
 
@@ -29,7 +31,7 @@ Alle sind gebaut wie Lantern Peak: 2 Takte Intro, dann 24 Takte Loop (A, A', B z
 2. Intro und Loop einzeln exportieren, genau auf die Taktlänge geschnitten.
 3. Beide als `name-intro` und `name-loop` in den Ordner des Songs legen, dann `npm run musik`. Stimmt die Länge nicht, meldet das der Befehl.
 
-Sobald die MP3 da ist, verschwindet der Platzhalter von selbst.
+Die neue Spielfassung ersetzt den Platzhalter.
 
 ## Nahtloser Loop
 

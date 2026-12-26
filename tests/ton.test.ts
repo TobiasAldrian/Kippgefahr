@@ -1,12 +1,13 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { levels, vehicleById } from '../code/daten/katalog';
 import { inputAt, type Recording } from '../code/physik/aufzeichnung';
 import { Simulation } from '../code/physik/simulation';
 import { DriveWatcher, type DriveEvent } from '../code/spiel/ereignisse';
 import { renderTones } from '../code/ton/klang';
-import { OVERLAP, positionAfter, renderSong, songTimes, TRACKS, type SongData, type Track } from '../code/ton/lied';
-import { readMidi } from '../code/ton/midi';
+import { OVERLAP, positionAfter, songTimes, type SongData } from '../code/ton/lied';
+import { readMidi, type Note } from '../code/werkzeuge/midi';
+import { checkNotes, renderSong, TRACKS, type Track } from '../code/werkzeuge/platzhalter';
 import { EFFECTS } from '../soundeffekte/effekte';
 
 const RATE = 22050;
@@ -16,30 +17,24 @@ const songs = readdirSync('musik', { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map(({ name: folder }) => {
     const name = folder.replace(/^\d+-/, '');
-    const midi = Object.fromEntries(
-      TRACKS.map((track) => [track, new Uint8Array(readFileSync(`musik/${folder}/midi/${name}-${track}.mid`))]),
-    ) as Record<Track, Uint8Array>;
-    return { name, data: JSON.parse(readFileSync(`musik/${folder}/lied.json`, 'utf8')) as SongData, midi };
+    const data = JSON.parse(readFileSync(`musik/${folder}/lied.json`, 'utf8')) as SongData;
+    return { name, data, recording: `musik/${folder}/${name}-spiel.mp3` };
   });
 
-describe.each(songs)('Song $name', ({ data, midi }) => {
-  const beats = (data.introBars + data.loopBars) * 4;
+test.each(songs)('Song $name hat eine Spielfassung', ({ recording }) => {
+  expect(existsSync(recording)).toBe(true);
+});
 
-  test('hat vier einstimmige Spuren, die genau in die Takte passen', () => {
-    for (const track of TRACKS) {
-      const notes = readMidi(midi[track]);
-      expect(notes.length).toBeGreaterThan(50);
-      // Die letzte Snare eines Wirbels darf in den nächsten Takt klingen, so ist es in Lantern Peak.
-      const spill = track === 'noise-drums' ? 0.25 : 0;
-      notes.forEach((note, i) => {
-        expect(note.start + note.length).toBeLessThanOrEqual((notes[i + 1]?.start ?? beats) + spill);
-      });
-    }
-  });
+describe('Platzhalter', () => {
+  const song: SongData = { format: 1, title: 'Probe', bpm: 120, introBars: 1, loopBars: 2, themes: [] };
+  const beats = (song.introBars + song.loopBars) * 4;
+  // Tonleiter in Achteln, die sich im Loop nicht wiederholt.
+  const scale: Note[] = Array.from({ length: beats * 2 }, (_, i) => ({ start: i / 2, length: 0.5, pitch: 48 + i, velocity: 0.8 }));
+  const notes = Object.fromEntries(TRACKS.map((track) => [track, scale])) as Record<Track, Note[]>;
 
-  test('geht als Platzhalter nahtlos in die Schleife', async () => {
-    const samples = await renderSong(data, midi, RATE);
-    const { loopStart, loopEnd } = songTimes(data);
+  test('geht nahtlos in die Schleife', () => {
+    const samples = renderSong(song, notes, RATE);
+    const { loopStart, loopEnd } = songTimes(song);
     expect(samples.length / RATE).toBeGreaterThan(loopEnd);
     // Nach dem Rücksprung muss genau das kommen, was ohne Sprung gekommen wäre.
     const length = Math.floor((OVERLAP - 0.13) * RATE);
@@ -53,6 +48,22 @@ describe.each(songs)('Song $name', ({ data, midi }) => {
     }
     expect(level).toBeGreaterThan(0);
     expect(difference / level).toBeLessThan(0.05);
+  });
+
+  test('erkennt überlappende Töne und Töne nach dem Ende', () => {
+    expect(() => checkNotes(song, 'p1-lead', scale)).not.toThrow();
+    expect(() => checkNotes(song, 'p1-lead', [{ ...scale[0], length: 1 }, scale[1]])).toThrow('zu lang');
+    expect(() => checkNotes(song, 'p1-lead', [{ ...scale[0], start: beats }])).toThrow('zu lang');
+  });
+
+  test('liest Noten aus einer MIDI-Datei', () => {
+    // Zwei Viertel C4 und D4, das zweite ohne neues Statusbyte und mit Anschlag 0 beendet.
+    const track = [0, 0x90, 60, 127, 96, 60, 0, 0, 62, 127, 96, 62, 0, 0, 0xff, 0x2f, 0];
+    const bytes = [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0, 96, 0x4d, 0x54, 0x72, 0x6b, 0, 0, 0, track.length, ...track];
+    expect(readMidi(new Uint8Array(bytes))).toEqual([
+      { start: 0, length: 1, pitch: 60, velocity: 1 },
+      { start: 1, length: 1, pitch: 62, velocity: 1 },
+    ]);
   });
 });
 

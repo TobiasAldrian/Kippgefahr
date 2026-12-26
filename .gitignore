@@ -1,2 +1,4 @@
 node_modules/
 dist/
+# MIDI-Spuren sind nicht öffentlich, siehe dokumentation/musik.md
+*.mid

@@ -34,8 +34,6 @@ function singleHtmlFile(): Plugin {
 
 export default defineConfig({
   plugins: [singleHtmlFile()],
-  // MIDI-Spuren kennt Vite nicht von selbst.
-  assetsInclude: ['**/*.mid'],
   build: {
     target: 'es2022',
     modulePreload: false,

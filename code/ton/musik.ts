@@ -1,5 +1,5 @@
 import { decodeDataUrl, type SongFiles } from './lieder';
-import { positionAfter, renderSong, songTimes, TRACKS, type Track } from './lied';
+import { positionAfter, songTimes } from './lied';
 
 const FADE_SECONDS = 0.35;
 
@@ -72,17 +72,9 @@ export class MusicPlayer {
   private load(song: SongFiles, context: AudioContext): Promise<AudioBuffer> {
     let buffer = this.buffers.get(song);
     if (!buffer) {
-      buffer = song.recording ? context.decodeAudioData(decodeDataUrl(song.recording).buffer) : renderPlaceholder(song, context);
+      buffer = context.decodeAudioData(decodeDataUrl(song.recording).buffer);
       this.buffers.set(song, buffer);
     }
     return buffer;
   }
-}
-
-async function renderPlaceholder(song: SongFiles, context: AudioContext): Promise<AudioBuffer> {
-  const midi = Object.fromEntries(TRACKS.map((track) => [track, decodeDataUrl(song.midi[track])])) as Record<Track, Uint8Array>;
-  const samples = await renderSong(song.data, midi, context.sampleRate, () => new Promise((resolve) => setTimeout(resolve)));
-  const buffer = context.createBuffer(1, samples.length, context.sampleRate);
-  buffer.copyToChannel(samples, 0);
-  return buffer;
 }

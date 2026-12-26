@@ -1,15 +1,13 @@
 import type { Theme } from '../physik/typen';
-import { TRACKS, type SongData, type Track } from './lied';
+import type { SongData } from './lied';
 
 const songFiles = import.meta.glob<SongData>('../../musik/*/lied.json', { eager: true, import: 'default' });
 const recordings = import.meta.glob<string>('../../musik/*/*-spiel.mp3', { eager: true, query: '?inline', import: 'default' });
-const midiFiles = import.meta.glob<string>('../../musik/*/midi/*.mid', { eager: true, query: '?inline', import: 'default' });
 
 export interface SongFiles {
   data: SongData;
-  /** Fertige Aufnahme als data-URL. Fehlt sie, spielt das Spiel die MIDI-Spuren. */
-  recording: string | undefined;
-  midi: Record<Track, string>;
+  /** Spielfassung als data-URL. */
+  recording: string;
 }
 
 /** Alle Songs in der Reihenfolge ihrer Ordner. Der erste ist das Hauptthema. */
@@ -17,13 +15,9 @@ export const songs: SongFiles[] = Object.keys(songFiles)
   .sort()
   .map((path) => {
     const folder = path.slice(0, path.lastIndexOf('/') + 1);
-    const find = (files: Record<string, string>, end: string) =>
-      Object.entries(files).find(([name]) => name.startsWith(folder) && name.endsWith(end))?.[1];
-    return {
-      data: songFiles[path],
-      recording: find(recordings, '-spiel.mp3'),
-      midi: Object.fromEntries(TRACKS.map((track) => [track, find(midiFiles, `-${track}.mid`)])) as Record<Track, string>,
-    };
+    const recording = Object.entries(recordings).find(([name]) => name.startsWith(folder))?.[1];
+    if (!recording) throw new Error(`${folder} hat keine Spielfassung, siehe dokumentation/musik.md`);
+    return { data: songFiles[path], recording };
   });
 
 export const mainSong = songs[0];

@@ -20,7 +20,7 @@ In der Luft hebt Gas die Nase und Rückwärts senkt sie. F schaltet am PC das Vo
 | `code/` | Programm: `physik`, `grafik`, `spiel` (Ablauf, Eingabe), `oberflaeche` (Menü, Knöpfe, Regler), `spielstand` (Fortschritt, Export und Import), `ton` (Musik, Effekte, Motorklang), `werkzeuge` (Musik umwandeln), `daten` (lädt Level und Fahrzeuge) |
 | `levels/` | Level als JSON |
 | `fahrzeuge/` | Fahrzeuge als JSON: Form, Räder, Fahrwerte, 3D-Modell |
-| `musik/` | Ein Ordner pro Song mit `lied.json`, MIDI-Spuren im Unterordner `midi`, siehe `dokumentation/musik.md` |
+| `musik/` | Ein Ordner pro Song mit `lied.json` und Spielfassung als MP3. Die MIDI-Spuren sind nicht im Repo, siehe `dokumentation/musik.md` |
 | `soundeffekte/` | Alle Soundeffekte als Bauanleitung für den eingebauten 8-Bit-Klangchip |
 | `tests/` | Automatische Tests und die Aufzeichnungen, die beweisen, dass jedes Level schaffbar ist |
 | `dokumentation/` | Beschreibung des Level- und Fahrzeugformats, des Spielstands und der Musik |
