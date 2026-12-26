@@ -2,6 +2,7 @@ import './oberflaeche/stil.css';
 import { levels, vehicleById } from './daten/katalog';
 import { View } from './grafik/szene';
 import { Stage, canFullscreen, canSwipeBarsAway, isFullscreen, isTouchDevice, toggleFullscreen } from './oberflaeche/buehne';
+import { VolumePanel } from './oberflaeche/lautstaerke';
 import { Menu } from './oberflaeche/menue';
 import { TuningPanel } from './oberflaeche/regler';
 import { formatTime, formatTimeWithUnit } from './oberflaeche/zeit';
@@ -10,6 +11,8 @@ import { Controls } from './spiel/eingabe';
 import { Game } from './spiel/spiel';
 import { BrowserStore } from './spielstand/speicher';
 import { Progress } from './spielstand/spielstand';
+import { mainSong, songFor } from './ton/lieder';
+import { Sound } from './ton/ton';
 
 const LOSS_TEXT: Record<LossReason, string> = {
   umgekippt: 'Umgekippt!',
@@ -18,6 +21,9 @@ const LOSS_TEXT: Record<LossReason, string> = {
   festgefahren: 'Festgefahren!',
   'ladung-verloren': 'Ladung verloren!',
 };
+
+/** Diese Knöpfe starten eine Fahrt oder einen Probeton, ein Klick dazu wäre doppelt. */
+const BUTTONS_WITH_OWN_SOUND = '.karte, #knopf-neu, #nochmal, #weiter, [data-kanal] button';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>('bild');
@@ -47,6 +53,19 @@ const panel = new TuningPanel($('reglerfeld'), vehicleById(levels[index].vehicle
   game.refreshDrive();
   markTuning();
 });
+const sound = new Sound();
+const volume = new VolumePanel(
+  $('tonfeld'),
+  store,
+  (channel, value) => sound.setVolume(channel, value),
+  (channel) => {
+    if (channel === 'effects') sound.effect('landung');
+    markVolume();
+  },
+);
+const volumeButtons = [$('knopf-ton'), $('ton-menue')];
+const markVolume = () => volumeButtons.forEach((button) => button.classList.toggle('stumm', volume.muted));
+
 const markTuning = () => $('knopf-regler').classList.toggle('aktiv', panel.changed);
 
 const game = new Game(view, () => controls.state, (vehicle) => panel.driveFor(vehicle), {
@@ -54,6 +73,7 @@ const game = new Game(view, () => controls.state, (vehicle) => panel.driveFor(ve
     message.hidden = true;
     winScreen.hidden = true;
     $('levelname').textContent = level.name;
+    if (!game.paused) sound.effect('start');
   },
   onVehicle(vehicle) {
     panel.show(vehicle);
@@ -65,11 +85,19 @@ const game = new Game(view, () => controls.state, (vehicle) => panel.driveFor(ve
   onTime(seconds) {
     clock.textContent = formatTime(seconds);
   },
+  onDriveEvent({ kind, strength }) {
+    sound.effect(kind, strength);
+  },
+  onFrame(vehicle, { gas }) {
+    sound.engine(vehicle, gas);
+  },
   onLost(reason) {
+    sound.effect(reason);
     message.textContent = LOSS_TEXT[reason];
     message.hidden = false;
   },
   onWon(seconds, tuned) {
+    sound.effect('geschafft');
     const { id } = levels[index];
     const before = progress.of(id).best;
     const record = progress.addWin(id, seconds, !tuned);
@@ -87,6 +115,7 @@ const game = new Game(view, () => controls.state, (vehicle) => panel.driveFor(ve
 function openLevel(next: number): void {
   index = next;
   game.load(levels[index]);
+  if (!game.paused) sound.music.play(songFor(levels[index].theme));
   // Der Tipp blendet sich nach ein paar Sekunden selbst aus.
   $('tipp').textContent = levels[index].hint;
   $('tipp').getAnimations().forEach((a) => a.play());
@@ -94,6 +123,7 @@ function openLevel(next: number): void {
 
 function startPlaying(next: number): void {
   menu.hide();
+  volume.toggle(false);
   game.paused = false;
   openLevel(next);
   if (isTouchDevice() && canFullscreen() && !isFullscreen()) void toggleFullscreen();
@@ -103,6 +133,8 @@ function openMenu(): void {
   game.paused = true;
   winScreen.hidden = true;
   panel.toggle(false);
+  volume.toggle(false);
+  sound.music.play(mainSong);
   menu.show();
 }
 
@@ -115,7 +147,16 @@ function goOn(): void {
 const menu = new Menu($('startbild'), levels, progress, startPlaying);
 
 $('knopf-neu').addEventListener('click', () => game.restart());
-$('knopf-regler').addEventListener('click', () => panel.toggle());
+$('knopf-regler').addEventListener('click', () => {
+  volume.toggle(false);
+  panel.toggle();
+});
+for (const button of volumeButtons) {
+  button.addEventListener('click', () => {
+    panel.toggle(false);
+    volume.toggle();
+  });
+}
 $('knopf-menue').addEventListener('click', openMenu);
 $('nochmal').addEventListener('click', () => game.restart());
 $('weiter').addEventListener('click', goOn);
@@ -141,7 +182,12 @@ for (const type of ['fullscreenchange', 'webkitfullscreenchange']) {
 }
 
 // Klicks auf Knöpfe sollen der Leertaste und Eingabetaste nicht im Weg stehen.
-stageElement.addEventListener('click', (e) => (e.target as HTMLElement).closest('button')?.blur());
+stageElement.addEventListener('click', (e) => {
+  const button = (e.target as HTMLElement).closest('button');
+  if (!button) return;
+  button.blur();
+  if (!button.matches(BUTTONS_WITH_OWN_SOUND)) sound.effect('klick');
+});
 
 window.addEventListener('keydown', (e) => {
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -159,11 +205,13 @@ window.addEventListener('keydown', (e) => {
 
 document.body.classList.toggle('touch', isTouchDevice());
 openLevel(index);
-void Promise.all([progress.load(), panel.load()]).then(() => {
+sound.music.play(mainSong);
+void Promise.all([progress.load(), panel.load(), volume.load()]).then(() => {
+  markVolume();
   if (!menu.visible) return;
   openLevel(progress.nextIndex(order));
   menu.show();
 });
 
 // Für die automatischen Browser-Tests.
-Object.assign(window, { kippgefahr: { game, levels, progress, startPlaying } });
+Object.assign(window, { kippgefahr: { game, levels, progress, startPlaying, sound } });

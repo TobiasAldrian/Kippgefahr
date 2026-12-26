@@ -13,5 +13,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["code", "tests", "vite.config.ts"]
+  "include": ["code", "soundeffekte", "tests", "vite.config.ts"]
 }

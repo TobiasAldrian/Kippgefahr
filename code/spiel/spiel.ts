@@ -1,9 +1,10 @@
 import { vehicleById } from '../daten/katalog';
 import type { View } from '../grafik/szene';
 import { inputAt, type Recording } from '../physik/aufzeichnung';
-import type { Input } from '../physik/fahrzeug';
+import type { Input, Vehicle } from '../physik/fahrzeug';
 import { DT, Simulation, type LossReason } from '../physik/simulation';
 import type { DriveValues, LevelData, VehicleData } from '../physik/typen';
+import { DriveWatcher, type DriveEvent } from './ereignisse';
 
 /** So lange ist nach einem Fehlschlag die Meldung zu sehen, bevor es automatisch neu losgeht. */
 const RESTART_DELAY = 1.1;
@@ -15,6 +16,10 @@ export interface GameEvents {
   /** Erste Eingabe einer Fahrt: Ab jetzt zählt der Versuch. */
   onAttempt(level: LevelData): void;
   onTime(seconds: number): void;
+  /** Etwas Hörbares ist passiert, zum Beispiel eine Landung. */
+  onDriveEvent(event: DriveEvent): void;
+  /** Einmal pro Bild. vehicle ist null, wenn gerade niemand fährt: Pause, verloren oder im Ziel. */
+  onFrame(vehicle: Vehicle | null, input: Input): void;
   onLost(reason: LossReason): void;
   /** tuned: Die Fahrwerte waren verstellt, die Zeit ist nicht vergleichbar. */
   onWon(seconds: number, tuned: boolean): void;
@@ -30,6 +35,7 @@ export class Game {
   private lastFrame = 0;
   private sinceLoss = 0;
   private tuned = false;
+  private watcher!: DriveWatcher;
 
   constructor(
     private readonly view: View,
@@ -77,6 +83,7 @@ export class Game {
 
   private begin(): void {
     this.view.attach(this.sim);
+    this.watcher = new DriveWatcher(this.sim, (event) => this.events.onDriveEvent(event));
     this.accumulator = 0;
     this.sinceLoss = 0;
     this.events.onStart(this.level);
@@ -90,7 +97,13 @@ export class Game {
     this.lastFrame = now;
     if (!this.sim) return;
     if (!this.paused) this.advance(dt);
+    const driving = !this.paused && this.sim.status === 'faehrt';
+    this.events.onFrame(driving ? this.sim.vehicle : null, this.currentInput());
     this.view.render(this.sim, this.accumulator / DT, dt);
+  }
+
+  private currentInput(): Input {
+    return this.replay ? inputAt(this.replay, this.sim.steps) : this.input();
   }
 
   private advance(dt: number): void {
@@ -100,7 +113,8 @@ export class Game {
       const before = this.sim.status;
       const waiting = this.sim.time === 0;
       const { vehicle } = this.sim;
-      this.sim.step(this.replay ? inputAt(this.replay, this.sim.steps) : this.input());
+      this.sim.step(this.currentInput());
+      this.watcher.afterStep();
       if (this.sim.vehicle !== vehicle) this.vehicleChanged();
       if (waiting && this.sim.time > 0) this.events.onAttempt(this.level);
       if (before === 'faehrt' && this.sim.status !== 'faehrt') this.ended();

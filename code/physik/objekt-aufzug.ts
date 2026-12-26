@@ -54,5 +54,5 @@ export function buildLift(world: World, o: Extract<LevelObject, { type: 'aufzug'
       steer(position / travel);
     };
   }
-  return { body, kind: 'aufzug', w: o.w, h: LIFT_THICKNESS, update };
+  return { body, kind: 'aufzug', w: o.w, h: LIFT_THICKNESS, look: o.period === undefined ? 'ruf' : 'pendel', update };
 }
