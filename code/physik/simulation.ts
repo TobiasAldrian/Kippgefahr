@@ -10,9 +10,16 @@ export const DT = 1 / STEPS_PER_SECOND;
 
 const UPSIDE_DOWN_LIMIT = 0.5;
 const STUCK_LIMIT = 2.5;
+/** Wer so lange Gas oder Rückwärts drückt und dabei nicht vom Fleck kommt, steckt fest, zum Beispiel in einem Loch. */
+const SPINNING_LIMIT = 5;
+const SPINNING_DISTANCE = 0.8;
 const GOAL_HEIGHT = 6;
+/** So weit unter der Absturzhöhe werden lose Teile aus der Rechnung genommen. */
+const ABYSS_DEPTH = 15;
+/** So weit über dem höchsten Boden ist Schluss. */
+const SKY_HEIGHT = 28;
 
-export type LossReason = 'umgekippt' | 'abgestuerzt' | 'zerstoert' | 'festgefahren' | 'ladung-verloren';
+export type LossReason = 'umgekippt' | 'abgestuerzt' | 'zerstoert' | 'festgefahren' | 'ladung-verloren' | 'vorbei';
 
 export interface Pose {
   x: number;
@@ -34,10 +41,16 @@ export class Simulation {
   steps = 0;
   /** Stärkster Aufprall des Aufbaus im letzten Schritt in m/s. */
   impact = 0;
+  /** Das Fahrzeug stand zu nah an einer Explosion. */
+  blownUp = false;
+  /** Hoch über dem Ziel hinter dem letzten Boden oder noch viel höher: Wer hier noch fliegt, findet das Ziel nicht mehr. */
+  private readonly limit: { x: number; y: number };
   private firstInputStep = -1;
   private endStep = -1;
   private upsideDownTime = 0;
   private stuckTime = 0;
+  private spinningTime = 0;
+  private spinningFrom = new Vec2(0, 0);
   private readonly previous = new Map<Body, Pose>();
 
   constructor(
@@ -49,6 +62,8 @@ export class Simulation {
   ) {
     this.world = new World({ gravity: new Vec2(0, -drive.gravity), allowSleep: true });
     this.groundLines = level.ground.map((g) => ({ surface: g.surface, line: buildGround(this.world, g) }));
+    const line = this.groundLines.flatMap((g) => g.line);
+    this.limit = { x: Math.max(...line.map(([x]) => x)) + 3, y: Math.max(level.start[1], ...line.map(([, y]) => y)) + SKY_HEIGHT };
     this.parts = buildObjects(this.world, level);
     this.cargo = this.parts.filter((p) => p.kind === 'ladung');
     this.garages = this.parts.filter((p) => p.kind === 'wechsel');
@@ -79,12 +94,18 @@ export class Simulation {
     const active = running ? input : { gas: false, back: false };
     if (running && this.firstInputStep < 0 && (input.gas || input.back)) this.firstInputStep = this.steps;
     this.vehicle.update(active, DT);
-    for (const part of this.parts) part.update?.(this.steps);
+    for (const part of this.parts) {
+      part.update?.(this.steps, this, active);
+      // Was abgestürzt ist, braucht nicht mehr gerechnet zu werden.
+      const { body } = part;
+      if (body.isDynamic() && body.isActive() && body.getPosition().y < this.level.killY - ABYSS_DEPTH) body.setActive(false);
+    }
     this.impact = 0;
     this.world.step(DT, 8, 4);
     this.steps++;
     if (running) {
       this.checkEnd();
+      this.checkSpinning(active);
       this.checkGarage();
     }
   }
@@ -142,8 +163,9 @@ export class Simulation {
     const p = v.chassis.getPosition();
     const [gx, gy] = this.level.goal;
     if (p.x >= gx && p.y > gy - 1 && p.y < gy + GOAL_HEIGHT) return this.finish('geschafft');
+    if ((p.x > this.limit.x && p.y > gy + GOAL_HEIGHT) || p.y > this.limit.y) return this.finish('verloren', 'vorbei');
     if (p.y < this.level.killY) return this.finish('verloren', 'abgestuerzt');
-    if (this.impact > v.data.crashSpeed) return this.finish('verloren', 'zerstoert');
+    if (this.blownUp || this.impact > v.data.crashSpeed) return this.finish('verloren', 'zerstoert');
     if (this.cargo.some((c) => cargoLost(c, v.chassis))) return this.finish('verloren', 'ladung-verloren');
 
     this.upsideDownTime = v.chassisTouching && v.uprightness < this.tippedLimit ? this.upsideDownTime + DT : 0;
@@ -152,6 +174,17 @@ export class Simulation {
     const helpless = v.chassisTouching && v.airborne && v.chassis.getLinearVelocity().length() < 0.4;
     this.stuckTime = helpless ? this.stuckTime + DT : 0;
     if (this.stuckTime > STUCK_LIMIT) this.finish('verloren', 'festgefahren');
+  }
+
+  private checkSpinning({ gas, back }: Input): void {
+    const p = this.vehicle.chassis.getPosition();
+    if (this.vehicle.loaded || Vec2.distance(p, this.spinningFrom) > SPINNING_DISTANCE) {
+      this.spinningFrom = p.clone();
+      this.spinningTime = 0;
+    } else if (gas !== back) {
+      this.spinningTime += DT;
+    }
+    if (this.spinningTime > SPINNING_LIMIT && this.status === 'faehrt') this.finish('verloren', 'festgefahren');
   }
 
   private get tippedLimit(): number {

@@ -7,7 +7,7 @@ Liegt im Browser unter dem Schlüssel `kippgefahr-spielstand`, doppelt in Indexe
   "game": "kippgefahr",
   "format": 1,
   "levels": {
-    "level-01-huegelwiese": { "done": true, "best": 20.76, "attempts": 5 }
+    "level-01-lueckenbuesser": { "done": true, "best": 20.76, "attempts": 5 }
   }
 }
 ```

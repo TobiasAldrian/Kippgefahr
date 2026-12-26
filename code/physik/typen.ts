@@ -36,8 +36,8 @@ export interface GroundPiece {
 export type LevelObject =
   /** Feste, unbewegliche Rampe oder Mauer. x/y ist die Mitte, angle in Grad. Mit "look" ein Überhang mit Warnkante. */
   | { type: 'block'; x: number; y: number; w: number; h: number; angle?: number; look?: BlockLook }
-  /** Lose Kiste. */
-  | { type: 'kiste'; x: number; y: number; w: number; h: number; angle?: number; mass?: number }
+  /** Lose Kiste, mit "look" auch als Ziegel, Eisblock oder Dominostein. */
+  | { type: 'kiste'; x: number; y: number; w: number; h: number; angle?: number; mass?: number; look?: CrateLook }
   /** Wippe, drehbar um ihre Mitte. */
   | { type: 'wippe'; x: number; y: number; length: number; maxAngle: number; startAngle?: number }
   /** Hängebrücke aus einzelnen Brettern. */
@@ -75,11 +75,47 @@ export type LevelObject =
   /** Tor, das versinkt, sobald die Abrissbirne den Gong trifft. "gong" ist dessen Mitte. */
   | { type: 'tor'; x: number; y: number; w: number; h: number; gong: Vec }
   /** Garage auf Bodenhöhe: Wer durchfährt, sitzt danach im Fahrzeug mit der id "vehicle". */
-  | { type: 'wechsel'; x: number; y: number; vehicle: string };
+  | { type: 'wechsel'; x: number; y: number; vehicle: string }
+  /** Loch, in das Heuballen (kiste mit look "heu") genau hineinpassen, "layers" Stück übereinander. x/y ist die Mitte der Öffnung. */
+  | { type: 'grube'; x: number; y: number; layers: number }
+  /** Große rollende Kugel. Mit "trigger" hängt sie fest, bis das Fahrzeug diese x-Stelle erreicht, und rollt dann mit "push" m/s los. */
+  | { type: 'kugel'; x: number; y: number; radius: number; mass: number; look: BallLook; trigger?: number; push?: number }
+  /**
+   * Hochgeklappte Platte mit Scharnier bei x/y auf Bodenhöhe. Kippt sie über die Senkrechte, fällt sie nach rechts um
+   * und bleibt als Brücke liegen. angle über 90 heißt: Sie lehnt sich dem Fahrzeug entgegen.
+   */
+  | { type: 'klappe'; x: number; y: number; length: number; angle: number; mass: number; look: FlapLook }
+  /** Sprungtuch, x/y ist die Mitte der Oberkante. Wirft alles mit "kick" m/s senkrecht zum Tuch zurück. */
+  | { type: 'trampolin'; x: number; y: number; w: number; kick: number; angle?: number }
+  /**
+   * Kanone, x/y ist die Achse des Rohrs. Schluckt das Fahrzeug, schwenkt zwischen den Winkeln from und to
+   * (eine Runde dauert "period" Sekunden) und feuert beim nächsten Druck auf Gas mit "speed" m/s.
+   */
+  | { type: 'kanone'; x: number; y: number; from: number; to: number; period: number; speed: number }
+  /** Klappenautomat: lässt sein Stück Ladung fallen, sobald das Fahrzeug die Stelle "trigger" erreicht. */
+  | { type: 'spender'; x: number; y: number; trigger: number; w: number; h: number; mass: number; look: CargoLook }
+  /**
+   * Dynamit. Die Lunte brennt "fuse" Sekunden, ab der Berührung oder ab der x-Stelle "trigger". Alles im Umkreis "radius"
+   * fliegt weg, auch das Fahrzeug. Mit "throw" liegt das Dynamit unter einem Stahldeckel, x/y ist die Mitte seiner Oberkante:
+   * Wer darauf steht, wird nicht zerstört, sondern mit genau diesem Tempo geworfen. Danach wird nachgeladen.
+   */
+  | { type: 'dynamit'; x: number; y: number; fuse: number; radius: number; trigger?: number; throw?: Vec }
+  /** Felsbrocken im Weg. Nur eine Explosion räumt ihn weg. */
+  | { type: 'brocken'; x: number; y: number; w: number; h: number }
+  /** Rolltor, x/y ist seine Mitte. Fährt hoch, solange ein Rad auf der Druckplatte "plate" steht, und bleibt oben, bis das Fahrzeug durch ist. */
+  | { type: 'schranke'; x: number; y: number; w: number; h: number; plate: Vec }
+  /** Looping, x/y ist der tiefste Punkt auf der Fahrbahn. */
+  | { type: 'looping'; x: number; y: number; radius: number };
+
+export type CrateLook = 'kiste' | 'heu' | 'ziegel' | 'eis' | 'domino';
+
+export type BallLook = 'schnee';
+
+export type FlapLook = 'stahl' | 'domino';
 
 export type CargoLook = 'kiste' | 'fass' | 'melone';
 
-export type BlockLook = 'eisblock' | 'mauer';
+export type BlockLook = 'eisblock' | 'mauer' | 'sandstein';
 
 export type BreakLook = 'eis' | 'holz' | 'stein';
 
@@ -139,7 +175,7 @@ export interface VehicleData {
   centerOfMass: Vec;
   /** Konvexe Umrisse des Aufbaus, gegen den Uhrzeigersinn. */
   body: Vec[][];
-  wheels: { x: number; y: number; radius: number; width: number; mass: number; drive: number }[];
+  wheels: WheelData[];
   /** Federweg nach oben in m. */
   suspensionTravel: number;
   /** Aufprall in m/s, ab dem das Fahrzeug zerbricht. */
@@ -159,6 +195,36 @@ export interface VehicleData {
   crane?: { x: number; y: number; length: number; radius: number; mass: number; minAngle: number; maxAngle: number };
   /** Raketenantrieb: schiebt bei Gas in Blickrichtung, auch in der Luft. Schub in m/s², lässt bis "topSpeed" nach. */
   rocket?: { x: number; y: number; thrust: number; topSpeed: number };
+  /**
+   * Fliegen: In der Luft stellt sich die Nase bei Gas auf "climb" Grad, ohne Eingabe in Flugrichtung.
+   * "turn" ist die Drehbeschleunigung in 1/s², "drag" der Luftwiderstand als Anteil des Tempos je Sekunde.
+   */
+  flight?: { climb: number; turn: number; drag: number };
+  /** Anhänger, von vorn nach hinten. Jeder hängt mit einem Gelenk am vorigen Teil. */
+  trailers?: TrailerData[];
   drive: DriveValues;
   model: ModelBox[];
+}
+
+export interface TrailerData {
+  /** Lage der Anhänger-Mitte und des Gelenks, beides ab der Mitte des Zugfahrzeugs. */
+  at: Vec;
+  joint: Vec;
+  /** So weit knickt das Gelenk in einer Senke ein, in Grad. */
+  bend: number;
+  /** So weit hängt ein Ende über einem Loch oder einer Kuppe durch, in Grad. Kleine Werte tragen über Löcher. */
+  sag: number;
+  mass: number;
+  body: Vec[][];
+  wheels: WheelData[];
+  model: ModelBox[];
+}
+
+export interface WheelData {
+  x: number;
+  y: number;
+  radius: number;
+  width: number;
+  mass: number;
+  drive: number;
 }

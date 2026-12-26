@@ -137,7 +137,7 @@ export class Game {
       this.view.celebrate(...this.level.goal);
       this.events.onWon(this.sim.time, this.tuned);
     } else {
-      this.view.explode(this.sim);
+      this.view.explode();
       this.events.onLost(this.sim.lossReason!);
     }
   }

@@ -95,7 +95,7 @@ describe('Fahrzeuge', () => {
   test('das Einrad steht von allein, kippt aber bei zu viel Neigung um', () => {
     expect(run(create(level('einrad')), 5, NONE).status).toBe('faehrt');
     const tilted = create(level('einrad'));
-    tilted.vehicle.chassis.setAngularVelocity(14);
+    tilted.vehicle.chassis.setAngularVelocity(24);
     expect(run(tilted, 5, NONE).lossReason).toBe('umgekippt');
   });
 

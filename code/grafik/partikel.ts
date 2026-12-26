@@ -1,7 +1,7 @@
 import { BoxGeometry, Color, DynamicDrawUsage, Euler, InstancedMesh, Matrix4, MeshLambertMaterial, Quaternion, Vector3 } from 'three';
 import type { ModelBox } from '../physik/typen';
 
-const MAX = 260;
+const MAX = 420;
 
 interface Particle {
   life: number;
@@ -60,6 +60,34 @@ export class Particles {
     p.velocity.set(vx + rnd(1), vy + Math.random() * 1.4, rnd(1.2));
     p.size.setScalar(s);
     p.gravity = 3;
+  }
+
+  /** Feuerball mit Rauch und Splittern. */
+  explosion(x: number, y: number): void {
+    const colors = ['#fff3b0', '#ffd23f', '#ff8a2b', '#ff5a36', '#6b6475', '#4c4658'];
+    for (let i = 0; i < 80; i++) {
+      const smoke = i % 6 > 3;
+      const angle = Math.random() * 2 * Math.PI;
+      const speed = smoke ? 1 + Math.random() * 4 : 4 + Math.random() * 12;
+      const p = this.spawn(colors[i % 6], smoke ? 0.9 + Math.random() * 0.8 : 0.35 + Math.random() * 0.4);
+      p.position.set(x + rnd(0.5), y + rnd(0.4), rnd(1));
+      p.velocity.set(Math.cos(angle) * speed, Math.sin(angle) * speed + 2, rnd(4));
+      p.size.setScalar(smoke ? 0.6 + Math.random() * 0.9 : 0.3 + Math.random() * 0.7);
+      p.gravity = smoke ? -2 : 6;
+    }
+  }
+
+  /** Mündungsfeuer der Kanone in Richtung cos/sin. */
+  muzzle(x: number, y: number, cos: number, sin: number): void {
+    const colors = ['#ffd23f', '#ff8a2b', '#f4f4f8', '#d5d5e0'];
+    for (let i = 0; i < 44; i++) {
+      const p = this.spawn(colors[i % 4], 0.4 + Math.random() * 0.6);
+      const speed = 2 + Math.random() * 8;
+      p.position.set(x, y, rnd(0.6));
+      p.velocity.set(cos * speed + rnd(2), sin * speed + rnd(2), rnd(2));
+      p.size.setScalar(0.25 + Math.random() * 0.5);
+      p.gravity = -1;
+    }
   }
 
   confetti(x: number, y: number): void {

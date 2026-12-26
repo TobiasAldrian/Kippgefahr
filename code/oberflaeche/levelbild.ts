@@ -1,6 +1,6 @@
 import { surfaceColors, themeColors } from '../grafik/farben';
 import { smoothGround } from '../physik/bodenform';
-import type { LevelData, VehicleData } from '../physik/typen';
+import type { LevelData, ModelBox, VehicleData } from '../physik/typen';
 
 const WIDTH = 160;
 const HEIGHT = 92;
@@ -56,8 +56,12 @@ function trackShapes(level: LevelData, color: string): SVGElement[] {
 }
 
 function vehicleShape(vehicle: VehicleData): SVGElement {
-  const boxes = [...vehicle.model].sort((a, b) => a[2] + a[5] / 2 - (b[2] + b[5] / 2));
-  const { wheels } = vehicle;
+  // Anhänger gehören mit ins Bild, ihre Maße gelten ab ihrer eigenen Mitte.
+  const sections = [{ at: [0, 0], ...vehicle }, ...(vehicle.trailers ?? [])];
+  const boxes = sections
+    .flatMap(({ at, model }) => model.map(([x, y, ...rest]): ModelBox => [x + at[0], y + at[1], ...rest]))
+    .sort((a, b) => a[2] + a[5] / 2 - (b[2] + b[5] / 2));
+  const wheels = sections.flatMap(({ at, wheels }) => wheels.map((w) => ({ x: w.x + at[0], y: w.y + at[1], radius: w.radius })));
   const left = Math.min(...boxes.map(([x, , , w]) => x - w / 2), ...wheels.map((w) => w.x - w.radius));
   const right = Math.max(...boxes.map(([x, , , w]) => x + w / 2), ...wheels.map((w) => w.x + w.radius));
   const top = Math.max(...boxes.map(([, y, , , h]) => y + h / 2), ...wheels.map((w) => w.y + w.radius));

@@ -17,7 +17,7 @@ Mit Tobi Deutsch sprechen, kurz halten. Code-Kommentare, Dateinamen und Commits 
   - Planck nur über `./planck` einbinden, nie direkt (lädt zuerst `mathe.ts`)
   - kein `Math.random`, `Math.exp`, `Math.pow`, `Math.hypot`, `Math.tan`, keine Uhrzeit
 - Level und Fahrzeuge sind reine JSON-Daten, siehe `dokumentation/datenformat.md`. Neue Dateien werden automatisch gefunden.
-- Jedes Level braucht eine Aufzeichnung in `tests/aufzeichnungen`. Nach Änderungen an Levels, Fahrwerten oder Physik: `npm run aufzeichnen`, dann `npm test`.
+- Jedes Level hat eine eigene Rätsel-Idee, ist mit Dauer-Vollgas nicht zu schaffen und braucht einen Fahrplan in `tests/werkzeuge/fahrplaene.ts` und eine Aufzeichnung in `tests/aufzeichnungen`. Nach Änderungen an Levels, Fahrwerten oder Physik: `npm run aufzeichnen`, dann `npm test`.
 - Der Build ist eine einzige HTML-Datei ohne externe Zugriffe, mit klassischem Skript statt Modul.
 - Auf Touch-Geräten ist das Spiel immer im Querformat, hochkant dreht `buehne.ts` die ganze Bühne. Bildschirmpositionen deshalb über `Stage.toStageX` umrechnen und keine Schieberegler verwenden.
 - Ton nur über `code/ton/ton.ts`. Neues Ereignis: in `code/spiel/ereignisse.ts` melden und in `soundeffekte/effekte.ts` einen Effekt mit gleichem Namen anlegen.

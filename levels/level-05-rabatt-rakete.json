@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "level-05-rabatt-rakete",
+  "name": "Rabatt-Rakete",
+  "hint": "Gas zündet die Rakete, auch in der Luft. Nase leicht hoch, dann fliegst du.",
+  "vehicle": "einkaufswagen",
+  "theme": "wueste",
+  "start": [4, 1],
+  "goal": [202, -1.5],
+  "killY": -12,
+  "ground": [
+    { "surface": "sand", "points": [[-12, 5, "ecke"], [-7, 5, "ecke"], [-6, 0, "ecke"], [20, 0], [27, 1.6, "ecke"]] },
+    { "surface": "sand", "points": [[42, 0, "ecke"], [58, 0], [66, 2, "ecke"]] },
+    { "surface": "sand", "points": [[100, 2, "ecke"], [110, 2], [118, 3.6, "ecke"]] },
+    { "surface": "sand", "points": [[139, 1.5, "ecke"], [142, 1.5, "ecke"]] },
+    { "surface": "sand", "points": [[184, -1.5, "ecke"], [214, -1.5, "ecke"], [215, 3.5, "ecke"], [224, 3.5, "ecke"]] }
+  ],
+  "objects": [
+    { "type": "block", "x": 84, "y": 27.5, "w": 4, "h": 40, "look": "sandstein" },
+    { "type": "block", "x": 140.5, "y": 28, "w": 4, "h": 40, "look": "sandstein" },
+    { "type": "block", "x": 161, "y": 25, "w": 4, "h": 40, "look": "sandstein" }
+  ],
+  "checkpoints": [],
+  "stars": []
+}

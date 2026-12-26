@@ -107,13 +107,23 @@ describe('Ereignisse der Fahrt', () => {
     for (const { sim, recording } of events.values()) expect(sim.time).toBeCloseTo(recording.time, 2);
   });
 
-  test('Gong, Tor, Eis, Aufzug und Garage werden gemeldet', () => {
-    expect(count('level-07-abrissbirne', 'gong')).toBeGreaterThanOrEqual(3);
-    expect(count('level-07-abrissbirne', 'tor')).toBe(3);
-    expect(count('level-08-duennes-eis', 'riss')).toBeGreaterThan(0);
-    expect(count('level-08-duennes-eis', 'einsturz')).toBeGreaterThan(0);
-    expect(count('level-09-tief-im-stollen', 'aufzug')).toBeGreaterThan(0);
-    expect(count('level-10-das-grosse-finale', 'wechsel')).toBe(4);
+  test('jede Spielerei ist zu hören', () => {
+    expect(count('level-01-lueckenbuesser', 'plumps')).toBe(3);
+    expect(count('level-02-platz-da', 'klappe')).toBe(1);
+    expect(count('level-03-melonen-express', 'spender')).toBe(3);
+    expect(count('level-04-raupenbus', 'platte')).toBeGreaterThan(0);
+    expect(count('level-06-kanonenclown', 'kanone')).toBe(3);
+    expect(count('level-07-dominotag', 'gong')).toBeGreaterThan(0);
+    expect(count('level-07-dominotag', 'tor')).toBe(1);
+    expect(count('level-07-dominotag', 'domino')).toBeGreaterThan(3);
+    expect(count('level-08-eine-kugel-zu-viel', 'grollen')).toBe(1);
+    expect(count('level-08-eine-kugel-zu-viel', 'riss')).toBeGreaterThan(0);
+    expect(count('level-08-eine-kugel-zu-viel', 'einsturz')).toBeGreaterThan(0);
+    // Zwei Kisten, zweimal der untere Deckel, vier Kisten unter der Brücke und der letzte Deckel.
+    expect(count('level-09-kurze-lunte', 'explosion')).toBeGreaterThanOrEqual(9);
+    expect(count('level-10-alles-auf-einmal', 'sprung')).toBe(4);
+    expect(count('level-10-alles-auf-einmal', 'looping')).toBe(2);
+    expect(count('level-10-alles-auf-einmal', 'wechsel')).toBe(2);
   });
 
   test('Rollen und Rutschen rattert nicht: höchstens acht Stöße pro Sekunde', () => {

@@ -7,6 +7,18 @@ import { buildGate } from './objekt-durchfahrt';
 import { buildMotorSeesaw } from './objekt-motorwippe';
 import { buildScrap, buildTire } from './objekt-schrott';
 import { buildGongGate } from './objekt-tor';
+import { buildCannon } from './objekt-kanone';
+import { buildDynamite, buildRock } from './objekt-dynamit';
+import { buildCrate } from './objekt-kiste';
+import { buildFlap } from './objekt-klappe';
+import { buildBall } from './objekt-kugel';
+import { buildPit } from './objekt-grube';
+import { buildLoop } from './objekt-looping';
+import { buildPlateGate } from './objekt-schranke';
+import { buildDispenser } from './objekt-spender';
+import { buildTrampoline } from './objekt-trampolin';
+import type { Input } from './fahrzeug';
+import type { Simulation } from './simulation';
 import type { GroundPiece, LevelData, LevelObject, SurfaceType, Vec } from './typen';
 
 export const GROUND_DEPTH = 14;
@@ -16,6 +28,11 @@ export const SEESAW_THICKNESS = 0.3;
 /** Kollisionsgruppen: Brückenbretter berühren nur Loses, also Fahrzeuge und Kisten. */
 export const CATEGORY_PLANK = 0x0002;
 export const CATEGORY_LOOSE = 0x0004;
+/** Große Kugeln, die durch zerschlagene Mauern einfach weiterrollen. */
+export const CATEGORY_BALL = 0x0020;
+/** Dominosteine stehen in einer eigenen Reihe hinter der Fahrbahn: Fahrzeuge fahren vorbei, nur die Abrissbirne trifft sie. */
+export const CATEGORY_DOMINO = 0x0010;
+export const DOMINO_DEPTH = -2.2;
 
 /** Reibung der Böden. Am Reifen wirkt die Wurzel aus Boden mal Reifenwert. */
 export const SURFACE_FRICTION: Record<SurfaceType, number> = {
@@ -39,9 +56,17 @@ export interface Part {
   /** Farbe oder Variante, falls es die Objektart in mehreren Ausführungen gibt. */
   look?: string;
   /** Bewegt angetriebene Teile. Wird vor jedem Physikschritt mit der Schrittnummer aufgerufen. */
-  update?(step: number): void;
+  update?(step: number, sim: Simulation, input: Input): void;
   /** Bricht gleich ab. Die Grafik lässt das Teil dann zittern. */
   cracked?: boolean;
+  /** Zählt mit, wie oft das Teil ausgelöst hat (Knall, Sprung, Aufschlag). Für Ton und Grafik. */
+  signal?: number;
+  /** Klemmt in einem Loch fest. */
+  stuck?: boolean;
+  /** Abstand hinter der Fahrbahnmitte, negativ = weiter hinten. */
+  depth?: number;
+  /** Nicht mehr da, zum Beispiel explodiert. */
+  gone?: boolean;
 }
 
 /** Liegt oder steht gerade etwas Bewegliches auf diesem Körper? */
@@ -77,16 +102,8 @@ function buildObject(world: World, o: LevelObject, level: LevelData): Part[] {
       body.createFixture({ shape: new Box(o.w / 2, o.h / 2), friction: 1 });
       return [{ body, kind: 'block', w: o.w, h: o.h, look: o.look }];
     }
-    case 'kiste': {
-      const body = world.createBody({ type: 'dynamic', position: new Vec2(o.x, o.y), angle: rad(o.angle ?? 0) });
-      body.createFixture({
-        shape: new Box(o.w / 2, o.h / 2),
-        density: (o.mass ?? 1) / (o.w * o.h),
-        friction: 0.6,
-        filterCategoryBits: CATEGORY_LOOSE,
-      });
-      return [{ body, kind: 'kiste', w: o.w, h: o.h }];
-    }
+    case 'kiste':
+      return [buildCrate(world, o)];
     case 'wippe': {
       const pivot = new Vec2(o.x, o.y);
       const base = world.createBody({ position: pivot });
@@ -135,6 +152,26 @@ function buildObject(world: World, o: LevelObject, level: LevelData): Part[] {
       return buildGongGate(world, o);
     case 'wechsel':
       return [{ body: world.createBody({ position: new Vec2(o.x, o.y) }), kind: 'wechsel', w: 5, h: 4, look: o.vehicle }];
+    case 'kugel':
+      return [buildBall(world, o)];
+    case 'grube':
+      return [buildPit(world, o)];
+    case 'klappe':
+      return [buildFlap(world, o)];
+    case 'trampolin':
+      return [buildTrampoline(world, o)];
+    case 'kanone':
+      return buildCannon(world, o);
+    case 'spender':
+      return buildDispenser(world, o);
+    case 'dynamit':
+      return [buildDynamite(world, o)];
+    case 'brocken':
+      return [buildRock(world, o)];
+    case 'schranke':
+      return buildPlateGate(world, o);
+    case 'looping':
+      return [buildLoop(world, o)];
   }
 }
 

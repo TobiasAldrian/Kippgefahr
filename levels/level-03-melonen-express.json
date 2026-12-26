@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "id": "level-03-melonen-express",
+  "name": "Melonen-Express",
+  "hint": "Fang die Melonen mit der Ladefläche und bring sie heil ins Ziel.",
+  "vehicle": "lkw",
+  "theme": "baustelle",
+  "start": [2, 1],
+  "goal": [136, 0],
+  "killY": -9,
+  "ground": [
+    {
+      "surface": "erde",
+      "points": [
+        [-14, 5, "ecke"], [-9, 5, "ecke"], [-8, 0, "ecke"], [34, 0], [46, 2], [52, 2], [64, 0], [70, 0], [72, 0.4], [74, 0], [76, 0.45], [78, 0], [80, 0.5], [82, 0],
+        [112, 0], [120, 1.6], [128, 0], [146, 0, "ecke"], [147, 5, "ecke"], [156, 5, "ecke"]
+      ]
+    }
+  ],
+  "objects": [
+    { "type": "spender", "x": 22, "y": 5.5, "trigger": 20, "w": 1.3, "h": 1.3, "mass": 1, "look": "melone" },
+    { "type": "spender", "x": 49, "y": 7.5, "trigger": 46.5, "w": 1.3, "h": 1.3, "mass": 1, "look": "melone" },
+    { "type": "spender", "x": 101, "y": 14, "trigger": 92, "w": 1.3, "h": 1.3, "mass": 1, "look": "melone" }
+  ],
+  "checkpoints": [],
+  "stars": []
+}
