@@ -3,10 +3,16 @@ import type { Part } from '../physik/objekte';
 import type { ModelBox } from '../physik/typen';
 import { buildModel } from './kloetzchen';
 
+const COLORS: Record<string, [main: string, dark: string, light: string]> = {
+  eisblock: ['#9adcf2', '#78c3e0', '#cdf2fc'],
+  mauer: ['#8a7fb0', '#766b9d', '#a095c4'],
+  sandstein: ['#e0935a', '#c87a45', '#f0ad75'],
+};
+
 /** Hängender Klotz mit Warnkante: Wer zu hoch springt, stößt dagegen. */
 export function overhangGeometry({ w, h, look }: Part): BufferGeometry {
   const ice = look === 'eisblock';
-  const [main, dark, light] = ice ? ['#9adcf2', '#78c3e0', '#cdf2fc'] : ['#8a7fb0', '#766b9d', '#a095c4'];
+  const [main, dark, light] = COLORS[look!] ?? COLORS.mauer;
   const boxes: ModelBox[] = [[0, 0.15, -1.6, w, h - 0.3, 6, main]];
   for (let row = 0; row * 1.2 < h - 1.6; row++) {
     const y = -h / 2 + 1.1 + row * 1.2;

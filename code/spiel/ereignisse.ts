@@ -3,7 +3,26 @@ import type { Simulation } from '../physik/simulation';
 
 /** Was während der Fahrt zu hören ist. Jede Art hat einen gleichnamigen Effekt in soundeffekte/effekte.ts. */
 export interface DriveEvent {
-  kind: 'landung' | 'aufprall' | 'riss' | 'einsturz' | 'gong' | 'tor' | 'aufzug' | 'wechsel';
+  kind:
+    | 'landung'
+    | 'aufprall'
+    | 'riss'
+    | 'einsturz'
+    | 'gong'
+    | 'tor'
+    | 'aufzug'
+    | 'wechsel'
+    | 'plumps'
+    | 'klappe'
+    | 'sprung'
+    | 'kanone'
+    | 'lunte'
+    | 'explosion'
+    | 'grollen'
+    | 'spender'
+    | 'platte'
+    | 'domino'
+    | 'looping';
   /** Wie heftig, 0 bis 1. */
   strength: number;
 }
@@ -16,8 +35,13 @@ const IMPACT = { from: 1.2, full: 8 };
 const IMPACT_PAUSE_STEPS = 14;
 /** Erst wenn der Gong so lange nicht berührt wurde, klingt er beim nächsten Treffer wieder, in Schritten. */
 const GONG_PAUSE_STEPS = 40;
+/** Ab dieser Neigung fällt ein Dominostein wirklich um, in rad. */
+const DOMINO_TILT = 0.3;
 /** Was weiter vom Fahrzeug weg passiert, ist nicht zu sehen und bleibt still. */
 const HEARING_DISTANCE = 16;
+/** Riesenkugeln und Explosionen hört man auch, wenn sie noch nicht im Bild sind. */
+const LOUD_DISTANCE = 32;
+const LOUD: Part['kind'][] = ['kugel', 'dynamit'];
 
 /**
  * Beobachtet die Simulation nach jedem Schritt und meldet, was gerade passiert ist.
@@ -48,7 +72,7 @@ export class DriveWatcher {
     this.watchVehicle();
     const { x } = this.vehicle.chassis.getPosition();
     for (const entry of this.watched) {
-      const near = Math.abs(entry.part.body.getPosition().x - x) < HEARING_DISTANCE;
+      const near = Math.abs(entry.part.body.getPosition().x - x) < (LOUD.includes(entry.part.kind) ? LOUD_DISTANCE : HEARING_DISTANCE);
       entry.state = WATCHERS[entry.part.kind]!(entry.part, entry.state, near ? this.report : () => {});
     }
   }
@@ -79,6 +103,14 @@ function scale(value: number, { from, full }: { from: number; full: number }): n
 /** Vergleicht ein Objekt mit seinem letzten Zustand und liefert den neuen. */
 type PartWatcher = (part: Part, state: number, report: (event: DriveEvent) => void) => number;
 
+/** Meldet jedes Mal, wenn das Teil neu ausgelöst hat. */
+function onSignal(kind: DriveEvent['kind'], strength: number): PartWatcher {
+  return ({ signal = 0 }, state, report) => {
+    if (signal > state) report({ kind, strength });
+    return signal;
+  };
+}
+
 const WATCHERS: Partial<Record<Part['kind'], PartWatcher>> = {
   bruchbruecke({ body, cracked }, state, report) {
     const now = body.isDynamic() ? 2 : cracked ? 1 : 0;
@@ -100,5 +132,31 @@ const WATCHERS: Partial<Record<Part['kind'], PartWatcher>> = {
     const moving = body.getLinearVelocity().length() > 0.001 ? 1 : 0;
     if (moving > state) report({ kind: 'aufzug', strength: 0.8 });
     return moving;
+  },
+  grube: onSignal('plumps', 0.9),
+  klappe: onSignal('klappe', 1),
+  trampolin: onSignal('sprung', 0.9),
+  kanone: onSignal('kanone', 1),
+  kugel: ({ signal = 0 }, state, report) => {
+    if (signal === 1 && state === 0) report({ kind: 'grollen', strength: 1 });
+    return signal;
+  },
+  spender: onSignal('spender', 0.8),
+  looping: onSignal('looping', 0.8),
+  // Gerade Zahl: ruhig, ungerade: Die Lunte brennt. Jede Explosion zählt zwei weiter.
+  dynamit({ cracked, gone, signal = 0 }, state, report) {
+    const now = 2 * signal + (cracked && !gone ? 1 : 0);
+    if (now > state) report(now % 2 ? { kind: 'lunte', strength: 0.8 } : { kind: 'explosion', strength: 1 });
+    return now;
+  },
+  schranke({ cracked, look }, state, report) {
+    if (look !== 'platte') return state;
+    if (cracked && !state) report({ kind: 'platte', strength: 0.8 });
+    return cracked ? 1 : 0;
+  },
+  kiste({ body, look }, state, report) {
+    if (look !== 'domino' || state || Math.abs(body.getAngle()) < DOMINO_TILT) return state;
+    report({ kind: 'domino', strength: 0.8 });
+    return 1;
   },
 };

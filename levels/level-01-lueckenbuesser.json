@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "id": "level-01-lueckenbuesser",
+  "name": "Lückenbüßer",
+  "hint": "Loch im Weg? Schieb etwas hinein!",
+  "vehicle": "kleinwagen",
+  "theme": "wiese",
+  "start": [4, 1],
+  "goal": [122, 0],
+  "killY": -8,
+  "ground": [
+    {
+      "surface": "gras",
+      "points": [
+        [-12, 5, "ecke"], [-7, 5, "ecke"], [-6, 0, "ecke"], [28, 0, "ecke"], [28, -1.2, "ecke"], [31.5, -1.2, "ecke"], [31.5, 0, "ecke"],
+        [38, 0], [46, 1.6], [51, 3.2, "ecke"]
+      ]
+    },
+    {
+      "surface": "gras",
+      "points": [
+        [59, 1.5, "ecke"], [66, 0], [90, 0, "ecke"], [90, -2.4, "ecke"], [93.5, -2.4, "ecke"], [93.5, 0, "ecke"], [97, 0], [105, 2.6], [109, 2.6], [116, 0], [132, 0, "ecke"], [133, 5, "ecke"], [142, 5, "ecke"]
+      ]
+    }
+  ],
+  "objects": [
+    { "type": "grube", "x": 29.75, "y": 0, "layers": 1 },
+    { "type": "grube", "x": 91.75, "y": 0, "layers": 2 },
+    { "type": "kiste", "x": 17, "y": 0.6, "w": 3.1, "h": 1.2, "mass": 2.5, "look": "heu" },
+    { "type": "kiste", "x": 77, "y": 0.6, "w": 3.1, "h": 1.2, "mass": 2, "look": "heu" },
+    { "type": "kiste", "x": 83, "y": 0.6, "w": 3.1, "h": 1.2, "mass": 2, "look": "heu" }
+  ],
+  "checkpoints": [],
+  "stars": []
+}

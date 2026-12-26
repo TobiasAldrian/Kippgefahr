@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "id": "level-06-kanonenclown",
+  "name": "Kanonenclown",
+  "hint": "Fahr in die Kanone, ziele und drück im richtigen Moment Gas.",
+  "vehicle": "einrad",
+  "theme": "zirkus",
+  "start": [2, 1.5],
+  "goal": [150, 0],
+  "killY": -9,
+  "ground": [
+    { "surface": "manege", "points": [[-12, 5, "ecke"], [-7, 5, "ecke"], [-6, 0, "ecke"], [8, 0], [14, 1], [20, 0], [31, 0, "ecke"]] },
+    { "surface": "manege", "points": [[41, 0, "ecke"], [66, 0, "ecke"]] },
+    { "surface": "manege", "points": [[80, 2, "ecke"], [104, 2, "ecke"]] },
+    { "surface": "manege", "points": [[136, 0, "ecke"], [162, 0, "ecke"], [163, 5, "ecke"], [172, 5, "ecke"]] }
+  ],
+  "objects": [
+    { "type": "kanone", "x": 29, "y": 1.2, "from": 10, "to": 75, "period": 3.2, "speed": 16 },
+    { "type": "kanone", "x": 64, "y": 1.2, "from": 10, "to": 80, "period": 3.2, "speed": 18 },
+    { "type": "block", "x": 73, "y": -1.5, "w": 2, "h": 17 },
+    { "type": "kanone", "x": 102, "y": 3.2, "from": 70, "to": -25, "period": 3.4, "speed": 14 },
+    { "type": "trampolin", "x": 115.5, "y": -1, "w": 7, "kick": 13.5 },
+    { "type": "block", "x": 116, "y": 26, "w": 4, "h": 40, "look": "mauer" },
+    { "type": "block", "x": 128, "y": -3, "w": 2, "h": 14 }
+  ],
+  "checkpoints": [],
+  "stars": []
+}

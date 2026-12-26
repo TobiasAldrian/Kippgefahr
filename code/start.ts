@@ -20,6 +20,7 @@ const LOSS_TEXT: Record<LossReason, string> = {
   zerstoert: 'Zerlegt!',
   festgefahren: 'Festgefahren!',
   'ladung-verloren': 'Ladung verloren!',
+  vorbei: 'Vorbeigeflogen!',
 };
 
 /** Diese Knöpfe starten eine Fahrt oder einen Probeton, ein Klick dazu wäre doppelt. */

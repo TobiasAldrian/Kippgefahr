@@ -15,18 +15,36 @@ import type { Body } from '../physik/planck';
 import type { Vehicle } from '../physik/fahrzeug';
 import type { Part } from '../physik/objekte';
 import type { Pose, Simulation } from '../physik/simulation';
-import type { LevelData, VehicleData } from '../physik/typen';
+import { CANNON_LENGTH } from '../physik/objekt-kanone';
+import type { LevelData, ModelBox, VehicleData, WheelData } from '../physik/typen';
 import { surfaceColors, themeColors } from './farben';
 import { buildModel, vertexColorMaterial } from './kloetzchen';
 import { buildLandscape, groundHeight } from './landschaft';
 import { partGeometry, wheelGeometry } from './modelle';
 import { wreckingBallGeometry } from './modell-abrissbirne';
+import { FUSE_TIP, SHAFT_DROP } from './modell-dynamit';
 import { Particles } from './partikel';
 
 const FOV = 26;
 /** So viele Meter Strecke sind in der Breite mindestens zu sehen. */
 const VISIBLE_WIDTH = 23;
 const VISIBLE_HEIGHT = 10.5;
+
+/** So lange federt ein Sprungtuch nach, in Sekunden. */
+const BOUNCE_TIME = 0.5;
+
+/** Vorausschau in m, solange eine Kugel höchstens so weit hinter dem Fahrzeug ist. */
+const CHASED_LEAD = -3;
+const CHASE_DISTANCE = 30;
+
+interface Tracked {
+  object: Mesh | Group;
+  body: Body;
+  part?: Part;
+  /** Letzter bekannter Zähler von part.signal und die Zeit seit der letzten Änderung. */
+  signal: number;
+  since: number;
+}
 
 /** Zeichnet eine Simulation. Liest sie nur, verändert sie nie. */
 export class View {
@@ -37,9 +55,9 @@ export class View {
   private readonly particles = new Particles();
   private landscape: Group | null = null;
   private readonly movers = new Group();
-  private car: Group | null = null;
+  private readonly cars: { group: Group; body: Body; model: ModelBox[] }[] = [];
   private vehicle: Vehicle | null = null;
-  private tracked: { object: Mesh | Group; body: Body; part?: Part }[] = [];
+  private tracked: Tracked[] = [];
   private readonly geometries = new Map<string, BufferGeometry>();
   private readonly pose: Pose = { x: 0, y: 0, angle: 0 };
   private readonly look = { x: 0, y: 0, distance: 30, lead: 0 };
@@ -113,10 +131,14 @@ export class View {
     this.movers.clear();
     this.tracked = [];
     this.particles.clear();
-    for (const part of sim.parts) this.track(solid(this.cached(`${part.kind}-${part.w}-${part.h}-${part.look}`, () => partGeometry(part))), part.body, part);
+    for (const part of sim.parts) {
+      const geometry = this.cached(`${part.kind}-${part.w}-${part.h}-${part.look}`, () => partGeometry(part));
+      if (geometry) this.track(solid(geometry), part.body, part);
+    }
     this.attachVehicle(sim.vehicle);
     const start = sim.vehicle.chassis.getPosition();
-    Object.assign(this.look, { x: start.x + 4, y: start.y, lead: 4, distance: this.baseDistance });
+    const lead = this.chased(sim) ? CHASED_LEAD : 4;
+    Object.assign(this.look, { x: start.x + lead, y: start.y, lead, distance: this.baseDistance });
     this.shake = 0;
     this.wasAirborne = false;
   }
@@ -128,43 +150,55 @@ export class View {
     this.tracked = this.tracked.filter((t) => !old.has(t.body));
     this.vehicle = vehicle;
     const data: VehicleData = vehicle.data;
-    this.car = new Group();
-    this.car.add(solid(this.cached(data.id, () => buildModel(data.model))));
-    this.track(this.car, vehicle.chassis);
-    if (vehicle.ball) this.track(solid(this.cached(`birne-${data.id}`, () => wreckingBallGeometry(data.crane!))), vehicle.ball);
-    data.wheels.forEach((wheel, i) => {
-      const axle = new Group();
-      const geometry = this.cached(`rad-${wheel.radius}-${wheel.width}`, () => wheelGeometry(wheel));
-      const track = data.track ?? 0.72;
-      for (const z of track === 0 ? [0] : [-track, track]) {
-        const mesh = solid(geometry);
-        mesh.position.z = z;
-        axle.add(mesh);
-      }
-      this.track(axle, vehicle.wheels[i].body);
-    });
+    this.cars.length = 0;
+    this.attachSection(data.id, data.model, vehicle.chassis);
+    data.trailers?.forEach((trailer, i) => this.attachSection(`${data.id}-anhaenger-${i}`, trailer.model, vehicle.trailers[i]));
+    if (vehicle.ball) this.track(solid(this.cached(`birne-${data.id}`, () => wreckingBallGeometry(data.crane!))!), vehicle.ball);
+    const wheels = [data, ...(data.trailers ?? [])].flatMap((section) => section.wheels);
+    wheels.forEach((wheel, i) => this.attachWheel(wheel, data.track ?? 0.72, vehicle.wheels[i].body));
     this.visibleWidth = data.view ?? VISIBLE_WIDTH;
     this.updateDistance();
   }
 
+  /** Aufbau des Zugfahrzeugs oder eines Anhängers. */
+  private attachSection(key: string, model: ModelBox[], body: Body): void {
+    const group = new Group();
+    group.add(solid(this.cached(key, () => buildModel(model))!));
+    this.track(group, body);
+    this.cars.push({ group, body, model });
+  }
+
+  private attachWheel(wheel: WheelData, track: number, body: Body): void {
+    const axle = new Group();
+    const geometry = this.cached(`rad-${wheel.radius}-${wheel.width}`, () => wheelGeometry(wheel))!;
+    for (const z of track === 0 ? [0] : [-track, track]) {
+      const mesh = solid(geometry);
+      mesh.position.z = z;
+      axle.add(mesh);
+    }
+    this.track(axle, body);
+  }
+
   /** Jedes Modell wird nur einmal gebaut, damit der Neustart sofort geht. */
-  private cached(key: string, build: () => BufferGeometry): BufferGeometry {
-    let geometry = this.geometries.get(key);
-    if (!geometry) this.geometries.set(key, (geometry = build()));
+  private cached(key: string, build: () => BufferGeometry | null): BufferGeometry | null {
+    let geometry = this.geometries.get(key) ?? null;
+    if (!geometry && (geometry = build())) this.geometries.set(key, geometry);
     return geometry;
   }
 
   private track(object: Mesh | Group, body: Body, part?: Part): void {
     this.movers.add(object);
-    this.tracked.push({ object, body, part });
+    this.tracked.push({ object, body, part, signal: part?.signal ?? 0, since: Infinity });
   }
 
   /** Fahrzeug in seine Klötzchen zerlegen. */
-  explode(sim: Simulation): void {
-    const p = sim.vehicle.chassis.getPosition();
-    const v = sim.vehicle.chassis.getLinearVelocity();
-    this.particles.debris(sim.vehicle.data.model, p.x, p.y, sim.vehicle.chassis.getAngle(), v.x, v.y);
-    if (this.car) this.car.visible = false;
+  explode(): void {
+    for (const { group, body, model } of this.cars) {
+      const p = body.getPosition();
+      const v = body.getLinearVelocity();
+      this.particles.debris(model, p.x, p.y, body.getAngle(), v.x, v.y);
+      group.visible = false;
+    }
     this.shake = 0.5;
   }
 
@@ -178,12 +212,14 @@ export class View {
       const p = sim.vehicle.chassis.getPosition();
       this.particles.confetti(p.x, p.y - 2);
     }
-    for (const { object, body, part } of this.tracked) {
+    for (const entry of this.tracked) {
+      const { object, body, part } = entry;
       sim.interpolated(body, alpha, this.pose);
-      // Teile, die gleich abbrechen, zittern.
-      const tremble = part?.cracked && body.isStatic() ? 0.07 : 0;
-      object.position.set(this.pose.x + (Math.random() - 0.5) * tremble, this.pose.y + (Math.random() - 0.5) * tremble, 0);
+      // Teile, die gleich abbrechen oder explodieren, zittern.
+      const tremble = part?.cracked && body.isStatic() && part.kind !== 'schranke' ? 0.07 : 0;
+      object.position.set(this.pose.x + (Math.random() - 0.5) * tremble, this.pose.y + (Math.random() - 0.5) * tremble, part?.depth ?? 0);
       object.rotation.z = this.pose.angle;
+      if (part) this.animatePart(entry, part, dt);
     }
     sim.interpolated(sim.vehicle.chassis, alpha, this.pose);
     this.kickUpDust(sim, dt);
@@ -191,6 +227,51 @@ export class View {
     this.particles.update(dt, (x) => groundHeight(sim, x));
     this.moveCamera(sim, dt);
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /** Was ein Teil von selbst zeigt: brennende Lunte, Explosion, Mündungsfeuer, federndes Sprungtuch. */
+  private animatePart(entry: Tracked, part: Part, dt: number): void {
+    const { object } = entry;
+    const { x, y } = this.pose;
+    const changed = (part.signal ?? 0) !== entry.signal;
+    entry.signal = part.signal ?? 0;
+    entry.since = changed ? 0 : entry.since + dt;
+    object.visible = !part.gone;
+    switch (part.kind) {
+      case 'dynamit': {
+        const base = part.look === 'deckel' ? y - SHAFT_DROP : y;
+        if (part.cracked && !part.gone && Math.random() < dt * 60) this.particles.dust(x, base + FUSE_TIP, 0.2, 0, 1.5, Math.random() < 0.5 ? '#ffd23f' : '#fff3b0');
+        if (!changed) break;
+        this.particles.explosion(x, base + 0.6);
+        this.shake = 0.9;
+        break;
+      }
+      case 'kanone': {
+        if (!changed) break;
+        const cos = Math.cos(this.pose.angle);
+        const sin = Math.sin(this.pose.angle);
+        this.particles.muzzle(x + cos * CANNON_LENGTH, y + sin * CANNON_LENGTH, cos, sin);
+        this.shake = 0.5;
+        break;
+      }
+      case 'trampolin': {
+        const left = Math.max(0, 1 - entry.since / BOUNCE_TIME);
+        object.scale.y = 1 + Math.cos(entry.since * 40) * left * 1.4;
+        break;
+      }
+      case 'klappe':
+        if (changed) this.landingDust(x, y, part.w);
+        break;
+      case 'schranke':
+        if (part.look === 'platte') object.scale.y = part.cracked ? 0.3 : 1;
+        break;
+    }
+  }
+
+  /** Staub entlang einer Platte, die gerade umgefallen ist. */
+  private landingDust(x: number, y: number, length: number): void {
+    for (let i = 0; i < 24; i++) this.particles.dust(x + (length * i) / 23, y, 1.6, 0, 1, this.dustColor);
+    this.shake = Math.max(this.shake, 0.4);
   }
 
   private kickUpDust(sim: Simulation, dt: number): void {
@@ -212,7 +293,7 @@ export class View {
 
   private fireRocket(vehicle: Vehicle): void {
     const { rocket } = vehicle.data;
-    if (!rocket || !vehicle.boosting || !this.car?.visible) return;
+    if (!rocket || !vehicle.boosting || !this.cars[0]?.group.visible) return;
     const { x, y, angle } = this.pose;
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
@@ -223,12 +304,21 @@ export class View {
     }
   }
 
+  private chased(sim: Simulation): boolean {
+    return sim.parts.some(({ kind, body }) => {
+      const behind = sim.vehicle.chassis.getPosition().x - body.getPosition().x;
+      return kind === 'kugel' && behind > 0 && behind < CHASE_DISTANCE;
+    });
+  }
+
   private moveCamera(sim: Simulation, dt: number): void {
     const v = sim.vehicle.chassis.getLinearVelocity();
     const ease = (rate: number) => 1 - Math.exp(-rate * dt);
     const look = this.look;
     // Vorausschau in Fahrtrichtung, bei hohem Tempo etwas weiter weg.
-    look.lead += (Math.max(0, Math.min(7.5, 3.5 + v.x * 0.3)) - look.lead) * ease(1.6);
+    // Rollt von hinten eine Riesenkugel an, schaut die Kamera zurück, damit man sie kommen sieht.
+    const ahead = this.chased(sim) ? CHASED_LEAD : Math.max(0, Math.min(7.5, 3.5 + v.x * 0.3));
+    look.lead += (ahead - look.lead) * ease(1.6);
     look.x += (this.pose.x + look.lead - look.x) * ease(14);
     const y = Math.max(this.pose.y, sim.level.killY + 5);
     look.y += (y - look.y) * ease(5);

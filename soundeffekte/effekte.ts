@@ -47,6 +47,50 @@ export const EFFECTS = {
     { wave: 'puls', from: 784, at: 0.1, length: 0.2, volume: 0.25, duty: 0.25, fade: 0 },
   ],
   wechsel: melody([60, 64, 67, 72, 76, 79, 84], 0.055, 0.32, { duty: 0.25 }),
+  plumps: [
+    { wave: 'dreieck', from: 220, to: 60, at: 0, length: 0.16, volume: 0.8, fade: 0.1 },
+    { wave: 'rauschen', from: 1800, to: 500, at: 0, length: 0.22, volume: 0.35, fade: 0 },
+    { wave: 'puls', from: 523, at: 0.16, length: 0.08, volume: 0.22, duty: 0.25, fade: 0.3 },
+  ],
+  klappe: [
+    { wave: 'dreieck', from: 150, to: 36, at: 0, length: 0.4, volume: 0.65, fade: 0 },
+    { wave: 'puls', from: 147, to: 139, at: 0, length: 0.5, volume: 0.2, duty: 0.125, fade: 0 },
+    { wave: 'rauschen', from: 5000, to: 600, at: 0, length: 0.25, volume: 0.3, fade: 0 },
+  ],
+  sprung: [
+    { wave: 'puls', from: 150, to: 720, at: 0, length: 0.3, volume: 0.36, duty: 0.5, fade: 0.1, vibrato: 0.12 },
+    { wave: 'dreieck', from: 110, to: 340, at: 0, length: 0.2, volume: 0.6, fade: 0 },
+  ],
+  kanone: [
+    { wave: 'dreieck', from: 240, to: 34, at: 0, length: 0.45, volume: 0.85, fade: 0 },
+    { wave: 'rauschen', from: 7000, to: 400, at: 0, length: 0.5, volume: 0.45, fade: 0 },
+    { wave: 'puls', from: 300, to: 1500, at: 0.08, length: 0.55, volume: 0.2, duty: 0.25, fade: 0 },
+  ],
+  lunte: [
+    { wave: 'rauschen', from: 9000, to: 13000, at: 0, length: 0.5, volume: 0.3, fade: 0.2 },
+    ...melody([76, 76, 76], 0.14, 0.2, { duty: 0.125, fade: 0.2 }),
+  ],
+  explosion: [
+    { wave: 'rauschen', from: 6000, to: 250, at: 0, length: 0.95, volume: 0.6, fade: 0 },
+    { wave: 'dreieck', from: 170, to: 28, at: 0, length: 0.7, volume: 0.6, fade: 0 },
+  ],
+  grollen: [
+    { wave: 'rauschen', from: 300, to: 800, at: 0, length: 1.3, volume: 0.5, fade: 0.3 },
+    { wave: 'dreieck', from: 45, to: 80, at: 0, length: 1.3, volume: 0.5, fade: 0.4, vibrato: 0.1 },
+    ...melody([51, 50, 49], 0.16, 0.24, { fade: 0.6 }),
+  ],
+  spender: [
+    { wave: 'puls', from: 880, to: 420, at: 0, length: 0.12, volume: 0.28, duty: 0.25, fade: 0.3 },
+    { wave: 'puls', from: 420, to: 1100, at: 0.12, length: 0.16, volume: 0.22, duty: 0.125, fade: 0 },
+  ],
+  platte: melody([72, 79], 0.08, 0.3, { duty: 0.25, fade: 0.2 }),
+  domino: [
+    { wave: 'puls', from: 1050, to: 700, at: 0, length: 0.05, volume: 0.32, duty: 0.25, fade: 0 },
+    { wave: 'rauschen', from: 5000, to: 2500, at: 0, length: 0.04, volume: 0.3, fade: 0 },
+  ],
+  looping: melody([72, 76, 79, 84, 88], 0.05, 0.26, { duty: 0.125, fade: 0.3 }),
+  // Pfeift vorbei und wird immer leiser und tiefer.
+  vorbei: [{ wave: 'puls', from: 1900, to: 320, at: 0, length: 1, volume: 0.32, duty: 0.25, fade: 0, vibrato: 0.02 }],
   umgekippt: [
     ...melody([64, 63, 62], 0.13, 0.38, { fade: 0.6 }),
     { wave: 'puls', from: pitchToHz(61), to: pitchToHz(49), at: 0.39, length: 0.45, volume: 0.38, fade: 0.2, vibrato: 0.03 },

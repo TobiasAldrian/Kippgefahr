@@ -1,7 +1,10 @@
-import { Circle, Polygon, Vec2, WheelJoint, type Body, type World } from './planck';
+import { Circle, Polygon, RevoluteJoint, Vec2, WheelJoint, type Body, type World } from './planck';
 import { balanceAcceleration, buildWreckingBall } from './fahrzeug-zubehoer';
-import { CATEGORY_LOOSE } from './objekte';
-import type { DriveValues, VehicleData } from './typen';
+import { CATEGORY_LOOSE, rad } from './objekte';
+import type { DriveValues, Vec, VehicleData, WheelData } from './typen';
+
+/** So schnell beruhigt sich die Nase im Flug, Anteil je Sekunde. */
+const FLIGHT_DAMPING = 5;
 
 export interface Input {
   gas: boolean;
@@ -17,6 +20,8 @@ interface Wheel {
   share: number;
   /** Wirksame Masse der Federung, wie Planck sie intern berechnet. */
   springMass: number;
+  /** Anteil des Aufbaus, den dieses Rad trägt. */
+  loadMass: number;
   grounded: boolean;
 }
 
@@ -30,6 +35,10 @@ export class Vehicle {
   chassisTouching = false;
   /** Abrissbirne, nur beim Kran-Auto. */
   readonly ball: Body | null;
+  /** Aufbauten der Anhänger, von vorn nach hinten. */
+  readonly trailers: Body[] = [];
+  /** Steckt gerade in einer Kanone. */
+  loaded = false;
   /** Zündet gerade die Rakete? */
   boosting = false;
 
@@ -41,9 +50,35 @@ export class Vehicle {
     y: number,
   ) {
     this.drive = drive;
-    this.chassis = world.createBody({ type: 'dynamic', position: new Vec2(x, y), bullet: true });
-    for (const outline of data.body) {
-      this.chassis.createFixture({
+    const driveSum = [data, ...(data.trailers ?? [])].flatMap((part) => part.wheels).reduce((sum, w) => sum + w.drive, 0);
+    const front = this.buildSection({ ...data, center: data.centerOfMass, inertiaFactor: data.inertia }, x, y, driveSum);
+    this.chassis = front.body;
+    this.wheels = front.wheels;
+    let previous = this.chassis;
+    for (const t of data.trailers ?? []) {
+      const { body, wheels } = this.buildSection({ ...t, center: data.centerOfMass, inertiaFactor: data.inertia }, x + t.at[0], y + t.at[1], driveSum);
+      world.createJoint(
+        new RevoluteJoint({ enableLimit: true, lowerAngle: -rad(t.bend), upperAngle: rad(t.sag) }, previous, body, new Vec2(x + t.joint[0], y + t.joint[1])),
+      );
+      this.trailers.push(body);
+      this.wheels.push(...wheels);
+      previous = body;
+    }
+    this.ball = data.crane ? buildWreckingBall(world, data.crane, this.chassis) : null;
+    const trailerMass = (data.trailers ?? []).reduce((sum, t) => sum + t.mass, 0);
+    this.totalMass = data.mass + trailerMass + this.wheels.reduce((sum, w) => sum + w.mass, 0) + (data.crane?.mass ?? 0);
+  }
+
+  /** Ein Aufbau mit seinen Rädern: das Zugfahrzeug oder ein Anhänger. */
+  private buildSection(
+    part: { body: Vec[][]; mass: number; wheels: WheelData[]; center: Vec; inertiaFactor: number },
+    x: number,
+    y: number,
+    driveSum: number,
+  ): { body: Body; wheels: Wheel[] } {
+    const chassis = this.world.createBody({ type: 'dynamic', position: new Vec2(x, y), bullet: true });
+    for (const outline of part.body) {
+      chassis.createFixture({
         shape: new Polygon(outline.map(([px, py]) => new Vec2(px, py))),
         density: 1,
         friction: 0.35,
@@ -52,32 +87,27 @@ export class Vehicle {
         filterCategoryBits: CATEGORY_LOOSE,
       });
     }
-    const xs = data.body.flat().map((p) => p[0]);
-    const ys = data.body.flat().map((p) => p[1]);
+    const xs = part.body.flat().map((p) => p[0]);
+    const ys = part.body.flat().map((p) => p[1]);
     const width = Math.max(...xs) - Math.min(...xs);
     const height = Math.max(...ys) - Math.min(...ys);
-    const [cx, cy] = data.centerOfMass;
+    const [cx, cy] = part.center;
     // Planck erwartet die Trägheit bezogen auf den Ursprung, nicht auf den Schwerpunkt.
-    const inertia = (data.mass * (width * width + height * height) * data.inertia) / 12;
-    this.chassis.setMassData({
-      mass: data.mass,
-      center: new Vec2(cx, cy),
-      I: inertia + data.mass * (cx * cx + cy * cy),
-    });
+    const inertia = (part.mass * (width * width + height * height) * part.inertiaFactor) / 12;
+    chassis.setMassData({ mass: part.mass, center: new Vec2(cx, cy), I: inertia + part.mass * (cx * cx + cy * cy) });
 
-    const driveSum = data.wheels.reduce((sum, w) => sum + w.drive, 0);
-    this.wheels = data.wheels.map((w) => {
-      const body = world.createBody({ type: 'dynamic', position: new Vec2(x + w.x, y + w.y), bullet: true });
+    const wheels = part.wheels.map((w) => {
+      const body = this.world.createBody({ type: 'dynamic', position: new Vec2(x + w.x, y + w.y), bullet: true });
       body.createFixture({
         shape: new Circle(w.radius),
         density: w.mass / (Math.PI * w.radius * w.radius),
-        friction: drive.grip,
+        friction: this.drive.grip,
         restitution: 0,
         filterGroupIndex: -1,
         filterCategoryBits: CATEGORY_LOOSE,
       });
-      const joint = world.createJoint(
-        new WheelJoint({ enableMotor: true, maxMotorTorque: 0, motorSpeed: 0 }, this.chassis, body, body.getPosition(), new Vec2(0, 1)),
+      const joint = this.world.createJoint(
+        new WheelJoint({ enableMotor: true, maxMotorTorque: 0, motorSpeed: 0 }, chassis, body, body.getPosition(), new Vec2(0, 1)),
       )!;
       const lever = w.x - cx;
       return {
@@ -86,12 +116,12 @@ export class Vehicle {
         radius: w.radius,
         mass: w.mass,
         share: w.drive / driveSum,
-        springMass: 1 / (1 / data.mass + 1 / w.mass + (lever * lever) / inertia),
+        springMass: 1 / (1 / part.mass + 1 / w.mass + (lever * lever) / inertia),
+        loadMass: part.mass / part.wheels.length,
         grounded: false,
       };
     });
-    this.ball = data.crane ? buildWreckingBall(world, data.crane, this.chassis) : null;
-    this.totalMass = data.mass + data.wheels.reduce((sum, w) => sum + w.mass, 0) + (data.crane?.mass ?? 0);
+    return { body: chassis, wheels };
   }
 
   get airborne(): boolean {
@@ -112,7 +142,7 @@ export class Vehicle {
 
   /** Alle Körper des Fahrzeugs. */
   get bodies(): Body[] {
-    return [this.chassis, ...this.wheels.map((w) => w.body), ...(this.ball ? [this.ball] : [])];
+    return [this.chassis, ...this.trailers, ...this.wheels.map((w) => w.body), ...(this.ball ? [this.ball] : [])];
   }
 
   /** Setzt das ganze Fahrzeug waagerecht in Fahrt, mit passend rollenden Rädern. */
@@ -123,6 +153,7 @@ export class Vehicle {
 
   /** Vor jedem Physikschritt aufrufen. */
   update(input: Input, dt: number): void {
+    if (this.loaded) return;
     this.readContacts();
     // Beide Tasten zugleich: bremsen bis zum Stillstand.
     const direction = input.gas === input.back ? 0 : input.gas ? 1 : -1;
@@ -131,6 +162,7 @@ export class Vehicle {
     this.updateAirControl(direction, dt);
     this.updateBalance(dt);
     this.updateRocket(direction);
+    this.updateDrag();
   }
 
   private readContacts(): void {
@@ -161,10 +193,9 @@ export class Vehicle {
   private updateSuspension(): void {
     const d = this.drive;
     const omega = 2 * Math.PI * d.springHz;
-    const loadMass = this.data.mass / this.wheels.length;
-    const softness = loadMass * omega * omega;
-    const damping = 2 * loadMass * d.springDamping * omega;
     for (const w of this.wheels) {
+      const softness = w.loadMass * omega * omega;
+      const damping = 2 * w.loadMass * d.springDamping * omega;
       const compression = Math.max(0, w.joint.getJointTranslation()) / this.data.suspensionTravel;
       const over = Math.max(0, compression - 0.6);
       const stiffness = softness * (1 + 20 * over * over);
@@ -178,6 +209,15 @@ export class Vehicle {
     if (!this.airborne) return;
     const d = this.drive;
     const spin = this.chassis.getAngularVelocity();
+    const { flight } = this.data;
+    if (flight && direction >= 0) {
+      const v = this.chassis.getLinearVelocity();
+      const wanted = direction > 0 ? rad(flight.climb) : Math.atan2(v.y, v.x);
+      const off = wanted - this.chassis.getAngle();
+      const turn = Math.atan2(Math.sin(off), Math.cos(off));
+      this.chassis.setAngularVelocity((spin + flight.turn * turn * dt) / (1 + FLIGHT_DAMPING * dt));
+      return;
+    }
     if (direction !== 0) {
       // Gas hebt die Nase, Rückwärts senkt sie.
       const limit = direction * d.airSpinMax;
@@ -188,6 +228,13 @@ export class Vehicle {
     } else {
       this.chassis.setAngularVelocity(spin / (1 + 1.2 * dt));
     }
+  }
+
+  private updateDrag(): void {
+    if (!this.data.flight || !this.airborne) return;
+    const v = this.chassis.getLinearVelocity();
+    const force = -this.totalMass * this.data.flight.drag;
+    this.chassis.applyForceToCenter(new Vec2(v.x * force, v.y * force), true);
   }
 
   private updateBalance(dt: number): void {

@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "id": "level-04-raupenbus",
+  "name": "Raupenbus",
+  "hint": "Drei Wagen, ein Bus. Manchmal ist es gut, lang zu sein.",
+  "vehicle": "bus",
+  "theme": "stadt",
+  "start": [6, 1.1],
+  "goal": [158, -1.6],
+  "killY": -9,
+  "ground": [
+    {
+      "surface": "asphalt",
+      "points": [[-16, 5, "ecke"], [-11, 5, "ecke"], [-10, 0, "ecke"], [18, 0], [25, 2.2], [32, 0], [39, 2.6], [46, 0], [54, 0, "ecke"]]
+    },
+    { "surface": "beton", "points": [[58.2, -0.8, "ecke"], [63.4, -0.8, "ecke"]] },
+    {
+      "surface": "asphalt",
+      "points": [
+        [67.6, -1.6, "ecke"],
+        [92, -1.6, "ecke"],
+        [93.4, -1.2, "ecke"],
+        [97.4, -1.2, "ecke"],
+        [97.4, -0.78, "ecke"],
+        [101.4, -0.78, "ecke"],
+        [101.4, -0.36, "ecke"],
+        [105.4, -0.36, "ecke"],
+        [105.4, 0.06, "ecke"],
+        [109.4, 0.06, "ecke"],
+        [109.4, 0.48, "ecke"],
+        [120, 0.48, "ecke"]
+      ]
+    },
+    { "surface": "asphalt", "points": [[139, -1.6, "ecke"], [172, -1.6, "ecke"], [173, 3.4, "ecke"], [182, 3.4, "ecke"]] }
+  ],
+  "objects": [
+    { "type": "wippe", "x": 129.5, "y": -0.5, "length": 18, "maxAngle": 8, "startAngle": 8 },
+    { "type": "block", "x": 129.5, "y": -6.2, "w": 0.8, "h": 11 },
+    { "type": "schranke", "x": 84, "y": 0.75, "w": 0.6, "h": 4.7, "plate": [75, -1.6] }
+  ],
+  "checkpoints": [],
+  "stars": []
+}

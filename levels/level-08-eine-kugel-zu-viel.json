@@ -1,0 +1,55 @@
+{
+  "format": 1,
+  "id": "level-08-eine-kugel-zu-viel",
+  "name": "Eine Kugel zu viel",
+  "hint": "Vor dieser Kugel kannst du nicht weglaufen. Aber vielleicht dich verstecken?",
+  "vehicle": "eisauto",
+  "theme": "winter",
+  "start": [4, 17],
+  "goal": [206, -8],
+  "killY": -20,
+  "ground": [
+    {
+      "surface": "schnee",
+      "points": [
+        [-28, 30, "ecke"],
+        [-16, 30, "ecke"],
+        [-15, 16.6, "ecke"],
+        [-8, 16.4],
+        [14, 14.5],
+        [30, 10],
+        [46, 5],
+        [60, 0.8],
+        [66, 0],
+        [71, 0, "ecke"],
+        [77, -4.2, "ecke"],
+        [88, -4.2, "ecke"],
+        [94.5, 0, "ecke"],
+        [98, 0],
+        [110, -2.6],
+        [122, -4.6],
+        [128, -5],
+        [135, -4.2, "ecke"]
+      ]
+    },
+    { "surface": "schnee", "points": [[145, -8, "ecke"], [166, -8, "ecke"]] },
+    { "surface": "schnee", "points": [[190, -8, "ecke"], [220, -8, "ecke"], [221, -3, "ecke"], [230, -3, "ecke"]] }
+  ],
+  "objects": [
+    { "type": "kugel", "x": -9.5, "y": 21.1, "radius": 4.5, "mass": 80, "look": "schnee", "trigger": 13, "push": 6 },
+    { "type": "block", "x": 82.6, "y": 0.4, "w": 12.6, "h": 0.6, "look": "eisblock" },
+    { "type": "kiste", "x": 119.0, "y": -3.68, "w": 1.2, "h": 1.2, "mass": 2, "look": "eis" },
+    { "type": "kiste", "x": 120.22, "y": -3.68, "w": 1.2, "h": 1.2, "mass": 2, "look": "eis" },
+    { "type": "kiste", "x": 119.0, "y": -2.48, "w": 1.2, "h": 1.2, "mass": 2, "look": "eis" },
+    { "type": "kiste", "x": 120.22, "y": -2.48, "w": 1.2, "h": 1.2, "mass": 2, "look": "eis" },
+    { "type": "kiste", "x": 119.0, "y": -1.28, "w": 1.2, "h": 1.2, "mass": 2, "look": "eis" },
+    { "type": "kiste", "x": 120.22, "y": -1.28, "w": 1.2, "h": 1.2, "mass": 2, "look": "eis" },
+    { "type": "kiste", "x": 119.0, "y": -0.08, "w": 1.2, "h": 1.2, "mass": 2, "look": "eis" },
+    { "type": "kiste", "x": 120.22, "y": -0.08, "w": 1.2, "h": 1.2, "mass": 2, "look": "eis" },
+    { "type": "kiste", "x": 119.0, "y": 1.12, "w": 1.2, "h": 1.2, "mass": 2, "look": "eis" },
+    { "type": "kiste", "x": 120.22, "y": 1.12, "w": 1.2, "h": 1.2, "mass": 2, "look": "eis" },
+    { "type": "bruchbruecke", "from": [166, -8], "to": [190, -8], "planks": 10, "delay": 0.45, "look": "eis" }
+  ],
+  "checkpoints": [],
+  "stars": []
+}

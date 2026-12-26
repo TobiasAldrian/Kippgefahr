@@ -1,0 +1,40 @@
+{
+  "format": 1,
+  "id": "level-07-dominotag",
+  "name": "Dominotag",
+  "hint": "Brems kräftig, dann schwingt die Kugel nach vorn und trifft den Gong.",
+  "vehicle": "kran-auto",
+  "theme": "baustelle",
+  "start": [4, 1],
+  "goal": [134, 0.5],
+  "killY": -9,
+  "ground": [
+    { "surface": "erde", "points": [[-12, 5, "ecke"], [-7, 5, "ecke"], [-6, 0, "ecke"], [66, 0], [70, 0.8], [74, 0], [102.5, 0, "ecke"]] },
+    { "surface": "beton", "points": [[114.8, 0, "ecke"], [122.5, 0], [128.5, 0.5], [150.5, 0.5, "ecke"], [151.5, 5.5, "ecke"], [160.5, 5.5, "ecke"]] }
+  ],
+  "objects": [
+    { "type": "kiste", "x": 24.0, "y": 0.35, "w": 0.9, "h": 0.7, "mass": 0.3, "look": "ziegel" },
+    { "type": "kiste", "x": 24.92, "y": 0.35, "w": 0.9, "h": 0.7, "mass": 0.3, "look": "ziegel" },
+    { "type": "kiste", "x": 24.0, "y": 1.05, "w": 0.9, "h": 0.7, "mass": 0.3, "look": "ziegel" },
+    { "type": "kiste", "x": 24.92, "y": 1.05, "w": 0.9, "h": 0.7, "mass": 0.3, "look": "ziegel" },
+    { "type": "kiste", "x": 24.0, "y": 1.75, "w": 0.9, "h": 0.7, "mass": 0.3, "look": "ziegel" },
+    { "type": "kiste", "x": 24.92, "y": 1.75, "w": 0.9, "h": 0.7, "mass": 0.3, "look": "ziegel" },
+    { "type": "kiste", "x": 24.0, "y": 2.45, "w": 0.9, "h": 0.7, "mass": 0.3, "look": "ziegel" },
+    { "type": "kiste", "x": 24.92, "y": 2.45, "w": 0.9, "h": 0.7, "mass": 0.3, "look": "ziegel" },
+    { "type": "kiste", "x": 24.0, "y": 3.15, "w": 0.9, "h": 0.7, "mass": 0.3, "look": "ziegel" },
+    { "type": "kiste", "x": 24.92, "y": 3.15, "w": 0.9, "h": 0.7, "mass": 0.3, "look": "ziegel" },
+    { "type": "kiste", "x": 24.0, "y": 3.85, "w": 0.9, "h": 0.7, "mass": 0.3, "look": "ziegel" },
+    { "type": "kiste", "x": 24.92, "y": 3.85, "w": 0.9, "h": 0.7, "mass": 0.3, "look": "ziegel" },
+    { "type": "tor", "x": 58, "y": 2.4, "w": 0.7, "h": 4.8, "gong": [56, 3.4] },
+    { "type": "kiste", "x": 84, "y": 1.2, "w": 0.36, "h": 2.4, "mass": 0.5, "look": "domino" },
+    { "type": "kiste", "x": 85.4, "y": 1.4, "w": 0.42, "h": 2.8, "mass": 0.72, "look": "domino" },
+    { "type": "kiste", "x": 87.1, "y": 1.65, "w": 0.48, "h": 3.3, "mass": 1.05, "look": "domino" },
+    { "type": "kiste", "x": 89.1, "y": 2.0, "w": 0.54, "h": 4.0, "mass": 1.52, "look": "domino" },
+    { "type": "kiste", "x": 91.5, "y": 2.45, "w": 0.6, "h": 4.9, "mass": 2.21, "look": "domino" },
+    { "type": "kiste", "x": 94.4, "y": 3.0, "w": 0.66, "h": 6.0, "mass": 3.2, "look": "domino" },
+    { "type": "kiste", "x": 98.0, "y": 3.7, "w": 0.72, "h": 7.4, "mass": 4.65, "look": "domino" },
+    { "type": "klappe", "x": 102.5, "y": 0, "length": 12.5, "angle": 95, "mass": 9, "look": "domino" }
+  ],
+  "checkpoints": [],
+  "stars": []
+}
